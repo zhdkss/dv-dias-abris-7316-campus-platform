@@ -21,6 +21,17 @@ def env(name: str, default: str | None = None) -> str | None:
     return os.environ.get(name, default)
 
 
+def env_bool(name: str, default: bool) -> bool:
+    value = (env(name) or "").strip().lower()
+    if not value:
+        return default
+    if value in ("true", "yes", "1"):
+        return True
+    if value in ("false", "no", "0"):
+        return False
+    raise ConfigError(f"{name} must be true/false, yes/no or 1/0")
+
+
 @dataclass(frozen=True)
 class Settings:
     app_name: str
@@ -35,6 +46,7 @@ class Settings:
     log_level: str
     log_format: str
     password_min_length: int
+    password_require_symbol: bool
 
     @property
     def db_engine(self) -> str:
@@ -85,5 +97,6 @@ def load_settings() -> Settings:
         secret_key=secret_key,
         log_level=(env("LOG_LEVEL", "INFO") or "INFO").upper(),
         log_format=(env("LOG_FORMAT", "json") or "json").lower(),
-        password_min_length=int(env("PASSWORD_MIN_LENGTH", "12") or 12),
+        password_min_length=int(env("PASSWORD_MIN_LENGTH", "16") or 16),
+        password_require_symbol=env_bool("PASSWORD_REQUIRE_SYMBOL", False),
     )

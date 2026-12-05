@@ -68,6 +68,39 @@ def test_password_checker(client):
     assert check_password("Short1!", min_length=12)["rules"]["min_length"] is False
 
 
+def test_password_policy_defaults(client):
+    def check(password):
+        return client.post("/api/admin/check-password", json={"password": password}).json()
+
+    assert check("Abcdefgh12345678")["ok"] is True  # 16 characters, no symbol
+    short = check("Abcdefgh1234567")  # 15 characters
+    assert short["ok"] is False
+    assert short["rules"]["min_length"] is False
+
+
+def test_password_symbol_can_be_required():
+    result = check_password("Abcdefgh12345678", require_symbol=True)
+    assert result["ok"] is False
+    assert result["rules"]["has_symbol"] is False
+    assert check_password("Abcdefgh1234567!", require_symbol=True)["ok"] is True
+
+
+@pytest.mark.parametrize(("value", "expected"), [("yes", True), ("no", False), ("", False)])
+def test_password_require_symbol_setting(monkeypatch, value, expected):
+    monkeypatch.setenv("SECRET_KEY", GOOD_KEY)
+    monkeypatch.setenv("DB_URL", "sqlite://")
+    monkeypatch.setenv("PASSWORD_REQUIRE_SYMBOL", value)
+    assert load_settings().password_require_symbol is expected
+
+
+def test_password_require_symbol_rejects_typo(monkeypatch):
+    monkeypatch.setenv("SECRET_KEY", GOOD_KEY)
+    monkeypatch.setenv("DB_URL", "sqlite://")
+    monkeypatch.setenv("PASSWORD_REQUIRE_SYMBOL", "flase")
+    with pytest.raises(ConfigError):
+        load_settings()
+
+
 def test_secret_key_required(monkeypatch):
     monkeypatch.setenv("DB_URL", "sqlite://")
     monkeypatch.setenv("SECRET_KEY", "too-short")
