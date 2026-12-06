@@ -9,3 +9,14 @@ resources:
   - service.yaml
   - hpa.yaml
   - pdb.yaml
+  - mysql-service.yaml
+  - mysql-statefulset.yaml
+
+configMapGenerator:
+  - name: mysql-config
+    files:
+      - mysql/roles.sh
+      - mysql/schema.sql
+      - mysql/custom.cnf
+generatorOptions:
+  disableNameSuffixHash: true

@@ -45,4 +45,36 @@ kubectl -n campus rollout status deploy/app
 - `rollout undo` completes
 - four load pods pushed CPU to about 470% of the request: the HPA went from **2 to 6 replicas** (target 50%)
 
-The database and ClickHouse manifests come with their own change.
+## Database: MySQL
+
+MySQL 8.4 runs as a StatefulSet (`mysql-0`, 5Gi volume) behind the headless Service `mysql`. It is not exposed outside the cluster, the nodes have no public IP, and root can only log in inside the pod. The app waits for it in an init container.
+
+Everything is set up by `base/mysql/roles.sh`, which runs on the first start and can be run again at any time:
+
+```bash
+kubectl -n campus exec mysql-0 -- /config/roles.sh
+```
+
+| Role | Privileges | Used by |
+|---|---|---|
+| `admin` | all on `campus.*` | schema changes |
+| `app_rw` | `SELECT, INSERT, UPDATE, DELETE` | the app |
+| `app_ro` | `SELECT` | reporting and Grafana |
+
+The tables are created by `admin` from `base/mysql/schema.sql`, so the app needs no `CREATE` or `ALTER`.
+
+Password policy (`validate_password` component, persisted in the data volume): minimum length 16, upper and lower case and a digit, **symbol not required** (my variant).
+
+Passwords come from the Secret `mysql-secrets` (`root-password`, `admin-password`, `app-rw-password`, `app-ro-password`). The app's `DB_PASSWORD` is the `app-rw-password`. They must not contain `'` or `\`.
+
+Proof, run against the running pod:
+
+```bash
+bash ops/mysql-check.sh
+```
+
+### Checked on a local k3s
+
+`ops/mysql-check.sh` result: `app_ro` can `SELECT` but `INSERT` and `DELETE` fail with `ERROR 1142 command denied`; `app_rw` can insert and delete rows but `DROP TABLE` and `ALTER TABLE` fail with the same error; `admin` can alter the table. A 15-character password and a 16-character one without a digit or without an upper case letter are rejected; `Abcdefgh12345678` (16 characters, no symbol) is accepted. After `kubectl delete pod mysql-0` the new pod mounted the same volume and the item created through the app was still there.
+
+ClickHouse manifests come with their own change.

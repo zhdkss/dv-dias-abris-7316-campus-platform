@@ -37,6 +37,35 @@ spec:
           labelSelector:
             matchLabels:
               app.kubernetes.io/name: campus-app
+      initContainers:
+        # The app exits at start-up if the database does not answer, so wait
+        # for MySQL here instead of restarting the app again and again.
+        - name: wait-for-db
+          image: campus-app
+          command:
+            - python
+            - -c
+            - |
+              import socket, sys, time
+              for _ in range(150):
+                  try:
+                      socket.create_connection(("mysql.campus.svc.cluster.local", 3306), 2).close()
+                      sys.exit(0)
+                  except OSError:
+                      time.sleep(2)
+              sys.exit(1)
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
       containers:
         - name: app
           image: campus-app # replaced by the overlays (registry path and tag, never latest)

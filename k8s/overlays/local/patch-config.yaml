@@ -3,6 +3,5 @@ kind: ConfigMap
 metadata:
   name: app-config
 data:
-  DB_URL: "sqlite:////tmp/campus.db"
   STORAGE_BACKEND: "local"
   BUCKET: "/app/data/uploads"
