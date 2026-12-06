@@ -52,25 +52,23 @@ jobs:
       # Unfixed findings are ignored because nothing can be done about them yet;
       # every fixed HIGH/CRITICAL finding fails the job. The one accepted
       # secret-scanner exception (a PEM header in a library) is in trivy-secret.yaml.
-      - uses: aquasecurity/trivy-action@0.28.0
-        env:
-          TRIVY_SECRET_CONFIG: trivy-secret.yaml
-        with:
-          image-ref: campus-app:ci
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
+      # Trivy runs from a pinned container image instead of a third-party action.
+      - run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD:/work" -w /work \
+            ghcr.io/aquasecurity/trivy:0.56.2 image \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            --secret-config trivy-secret.yaml campus-app:ci
 
   iac-scan:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: config
-          scan-ref: .
-          severity: HIGH,CRITICAL
-          exit-code: "1"
+      - run: |
+          docker run --rm -v "$PWD:/work" -w /work \
+            ghcr.io/aquasecurity/trivy:0.56.2 config . \
+            --severity HIGH,CRITICAL --exit-code 1
 
   password-policy:
     runs-on: ubuntu-latest
