@@ -1,0 +1,9 @@
+# Accepted exceptions for the IaC scan (trivy config). Each one needs a reason.
+misconfigurations:
+  - id: AVD-KSV-0109
+    paths:
+      - k8s/base/configmap.yaml
+    statement: >-
+      False positive. Trivy matches the key names PASSWORD_MIN_LENGTH and
+      PASSWORD_REQUIRE_SYMBOL (password policy numbers), not password values.
+      Real secrets are in the Secret campus-app-secrets.
