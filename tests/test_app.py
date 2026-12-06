@@ -45,6 +45,19 @@ def test_items_crud(client):
     assert client.get(f"/api/items/{item_id}").status_code == 404
 
 
+def test_board_game_players(client):
+    game = client.post("/api/items", json={"title": "Catan", "players": 4}).json()
+    assert game["players"] == 4
+    assert client.get(f"/api/items/{game['id']}").json()["players"] == 4
+    assert client.put(f"/api/items/{game['id']}", json={"title": "Catan", "players": 3}).json()["players"] == 3
+    assert client.post("/api/items", json={"title": "Chess"}).json()["players"] is None
+    assert client.post("/api/items", json={"title": "Bad", "players": 0}).status_code == 422
+
+
+def test_default_app_name(client):
+    assert client.get("/info").json()["app"] == "Board games library"
+
+
 def test_attachment_roundtrip(client):
     item_id = client.post("/api/items", json={"title": "with file"}).json()["id"]
     r = client.post(f"/api/items/{item_id}/attachment", files={"file": ("a.txt", b"hello", "text/plain")})
