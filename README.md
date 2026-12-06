@@ -1,4 +1,32 @@
-# campus-app — final project template
+# Board games library
+
+> Final project for CSS4003 DevOps 2 by **DIAS ABRIS** (S23067703), stream CSS4003-ENG-2.
+> A small web service that tracks board games (the API calls them items: title, description, number of players) and the platform around it.
+
+## My variant
+
+| Field | Value | Where it is applied |
+|---|---|---|
+| theme | Board games library | `APP_NAME`, the `players` field, this title |
+| resource_prefix | `dv-dias-abris-7316` | names of cloud and Kubernetes resources (Terraform, `k8s/`) |
+| vpc_cidr | `10.110.0.0/16` | Terraform network |
+| db_engine | mysql | self-hosted MySQL |
+| clickhouse_required | yes | analytics events |
+| cluster | managed-k8s-if-credits | GKE with at least 2 nodes |
+| logging_stack | cloud-logging-fluentbit | Fluent Bit to Cloud Logging |
+| password_min_length | 16 | `PASSWORD_MIN_LENGTH`, MySQL, CI check |
+| password_require_symbol | no | `PASSWORD_REQUIRE_SYMBOL=false`, MySQL, CI check |
+| hpa_cpu_target | 50 | HorizontalPodAutoscaler |
+| alert_error_rate_pct | 5 | 5xx alert rule |
+| alert_p95_ms | 400 | latency alert rule |
+| backup_cron_utc | `14 1 * * *` | backup CronJob |
+| backup_retention_days | 14 | bucket lifecycle rule |
+
+Rows that point to Terraform, Kubernetes or CI become real as those parts are merged.
+
+---
+
+# Original template notes
 
 > **CSS4003 DevOps 2 — Final Project template (Narxoz University).** Click **“Use this template”** to create your own public repo.
 > Assignment: [final-project.pdf](https://weeebdev-edu.github.io/css4003/pdfs/final-project.pdf) · Rubric: [final-project-rubric.pdf](https://weeebdev-edu.github.io/css4003/pdfs/final-project-rubric.pdf) · Report template: [final-project-report-template.pdf](https://weeebdev-edu.github.io/css4003/pdfs/final-project-report-template.pdf) · Free tier guide: [free-tier-guide.pdf](https://weeebdev-edu.github.io/css4003/pdfs/free-tier-guide.pdf)
