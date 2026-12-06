@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars (ignored by git) and fill in.
+project_id = "your-gcp-project-id"
+
+# Your public IP as x.x.x.x/32. Leave empty only while testing.
+# master_authorized_cidrs = ["203.0.113.10/32"]

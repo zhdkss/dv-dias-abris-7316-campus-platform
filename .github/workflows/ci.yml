@@ -70,6 +70,17 @@ jobs:
             ghcr.io/aquasecurity/trivy:0.56.2 config . \
             --severity HIGH,CRITICAL --exit-code 1
 
+  terraform-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker run --rm --entrypoint sh -v "$PWD/terraform:/src:ro" hashicorp/terraform:1.9 -c '
+            cp -r /src /tf && cd /tf &&
+            terraform init -backend=false -input=false &&
+            terraform fmt -check -recursive &&
+            terraform validate'
+
   password-policy:
     runs-on: ubuntu-latest
     steps:
