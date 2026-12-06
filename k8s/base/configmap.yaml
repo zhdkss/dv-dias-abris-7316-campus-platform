@@ -1,0 +1,17 @@
+# Plain settings. Anything secret (SECRET_KEY, DB password, ClickHouse URL)
+# is in the Secret "campus-app-secrets", delivered from Secret Manager.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  APP_NAME: "Board games library"
+  APP_OWNER: "DIAS ABRIS (S23067703)"
+  LOG_LEVEL: "INFO"
+  LOG_FORMAT: "json"
+  PASSWORD_MIN_LENGTH: "16"
+  PASSWORD_REQUIRE_SYMBOL: "false"
+  STORAGE_BACKEND: "gcs"
+  BUCKET: "dv-dias-abris-7316-files"
+  # ${DB_PASSWORD} is filled in by the app from DB_PASSWORD_FILE.
+  DB_URL: "mysql+pymysql://app_rw:${DB_PASSWORD}@mysql.campus.svc.cluster.local:3306/campus"

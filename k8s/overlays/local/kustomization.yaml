@@ -1,0 +1,14 @@
+# For trying the manifests on a laptop cluster (k3s, kind, k3d). No database
+# server and no cloud: every pod uses its own SQLite file and local storage.
+# Create the secrets first: ops/local-secrets.sh
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - ingress.yaml
+patches:
+  - path: patch-config.yaml
+images:
+  - name: campus-app
+    newName: campus-app
+    newTag: ci
