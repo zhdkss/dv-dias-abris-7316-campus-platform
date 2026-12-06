@@ -1,5 +1,5 @@
-# For trying the manifests on a laptop cluster (k3s, kind, k3d). No database
-# server and no cloud: every pod uses its own SQLite file and local storage.
+# For trying the manifests on a laptop cluster (k3s, kind, k3d): the same app
+# and MySQL as the real platform, but attachments go to a local folder.
 # Create the secrets first: ops/local-secrets.sh
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

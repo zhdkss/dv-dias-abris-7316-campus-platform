@@ -126,7 +126,7 @@ Interactive API docs: `http://localhost:8000/docs`.
 
 ```
 app/                 the service (FastAPI, SQLAlchemy, prometheus-client)
-app/sql/             EXAMPLE least-privilege roles for PostgreSQL / MySQL, ClickHouse DDL
+app/sql/             EXAMPLE roles for PostgreSQL, ClickHouse DDL (my MySQL roles: k8s/base/mysql/)
 tests/               pytest suite (uses SQLite, no services needed)
 Dockerfile           multi-stage, non-root, with HEALTHCHECK
 compose.yaml         LOCAL development only
