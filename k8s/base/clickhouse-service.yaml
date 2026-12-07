@@ -1,0 +1,16 @@
+# Headless: the app reaches ClickHouse at clickhouse.campus.svc.cluster.local:8123.
+# Not exposed outside the cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: clickhouse
+  labels:
+    app.kubernetes.io/name: clickhouse
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: clickhouse
+  ports:
+    - name: http
+      port: 8123
+      targetPort: http
