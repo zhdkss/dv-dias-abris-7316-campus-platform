@@ -22,7 +22,86 @@
 | backup_cron_utc | `14 1 * * *` | backup CronJob |
 | backup_retention_days | 14 | bucket lifecycle rule |
 
-Rows that point to Terraform, Kubernetes or CI become real as those parts are merged.
+The cloud rows take effect when Terraform is applied.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  user([Users]) -->|HTTP, public| lb[Google load balancer]
+  gh[GitHub Actions] -->|OIDC| reg[(Artifact Registry)]
+  gh -->|deploy| gke
+  subgraph vpc["VPC 10.110.0.0/16, private nodes"]
+    subgraph gke[GKE]
+      app[App pods, HPA] --> mysql[(MySQL)]
+      app --> ch[(ClickHouse)]
+      cron[Backup CronJob] --> mysql
+      prom[Prometheus + Grafana] -.scrapes.-> app
+      fb[Fluent Bit]
+    end
+    nat[Cloud NAT]
+  end
+  lb --> app
+  reg -.images.-> gke
+  sm[(Secret Manager)] -.sync.-> gke
+  cron --> bucket[(Backup bucket, 14 days)]
+  app --> files[(Files bucket)]
+  fb --> logs[(Cloud Logging, 30 days)]
+```
+
+Only the load balancer is public. Databases, Prometheus and Grafana are
+reachable only inside the cluster.
+
+**Status:** the Kubernetes parts are tested on a local k3s. Terraform is
+validated but has not been applied to a GCP project yet.
+
+## Deploy from zero
+
+1. `cd terraform`, copy `terraform.tfvars.example` to `terraform.tfvars`, set
+   `project_id`, then `terraform init && terraform apply`.
+2. `gcloud container clusters get-credentials ...` (see `terraform output`).
+3. `ops/sync-secrets.sh --init <project>`
+4. Set the repository variables `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`,
+   `GCP_DEPLOY_SA`, then run the `cd` workflow by pushing to `main`.
+5. Replace `REPLACE_WITH_PROJECT_ID` locally and apply `k8s/monitoring` and
+   `k8s/logging/gke`.
+
+Teardown: delete the ingress first (`kubectl -n campus delete ingress app`), so
+the load balancer goes away, then `terraform destroy`. Check for leftover disks.
+
+## Documentation
+
+[Kubernetes](k8s/README.md) · [Terraform](terraform/README.md) ·
+[Monitoring](docs/monitoring.md) · [Logging](docs/logging.md) ·
+[Secrets](docs/secrets.md) · [Decisions](docs/adr/) ·
+[Report draft](docs/report.md) · [Changelog](CHANGELOG.md)
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Every request returns 500 right after install | unpinned `opentelemetry-api` 1.46 | keep the pin in `requirements.txt` |
+| App pod stays in `Init` | MySQL or ClickHouse not ready | `kubectl -n campus get pods`, then logs of the database pod |
+| `/readyz` is 200 but API calls return 500 | database grants changed | `kubectl -n campus exec mysql-0 -- /config/roles.sh` |
+| `analytics: false` | ClickHouse was down when the app started | `kubectl -n campus rollout restart deployment/app` |
+| Backup job fails | wrong secret or bucket rights | `kubectl -n campus logs job/<name> --all-containers` |
+| Git Bash turns `/config/...` into `C:/Program Files/...` | MSYS path conversion | prefix with `MSYS_NO_PATHCONV=1` |
+
+## Cost estimate
+
+Rough monthly figures for europe-west3 from memory of list prices; **check them
+in the Google Cloud Pricing Calculator** before relying on them.
+
+| Item | USD per month |
+|---|---|
+| 2 x e2-standard-2 nodes | about 125 |
+| Load balancer | about 20 |
+| Cloud NAT | about 35 |
+| Disks, buckets, registry, logs | about 15 |
+| One zonal cluster management fee | covered by the free tier |
+| **Total** | **about 195 (6-7 per day)** |
 
 ---
 

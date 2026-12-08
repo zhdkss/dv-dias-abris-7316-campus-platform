@@ -1,0 +1,4 @@
+$ docker images campus-app:ci
+campus-app:ci  463MB
+$ id (inside the container)
+uid=10001(app) gid=10001(app) groups=10001(app)
