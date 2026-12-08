@@ -1,0 +1,31 @@
+# No cloud on a laptop: keep the backups on a volume of the cluster.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mysql-backup
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          # Repeated from the base so that scanning this file alone is accurate.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: upload
+              image: mysql:8.4.6
+              args: ["/backups/mysql"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - { name: backups, mountPath: /backups }
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: mysql-backups

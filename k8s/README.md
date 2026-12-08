@@ -101,3 +101,32 @@ FROM campus.events GROUP BY hour, action ORDER BY hour, action;
 ```
 
 Checked on a local k3s: after creating, updating and deleting a game through the app the query showed one `create`, one `update` and one `delete` event; `analyst` cannot insert and `analytics` cannot drop the table (`ACCESS_DENIED`).
+
+## Backups and restore
+
+The CronJob `mysql-backup` runs at `14 1 * * *` UTC. It dumps `campus` as
+`app_ro` (read only) and uploads `campus-<UTC time>.sql.gz` to
+`gs://dv-dias-abris-7316-backups/mysql/`. The pod uses the Kubernetes service
+account `backup`, which may reach only that bucket (no key file). The bucket
+deletes objects after 14 days.
+
+| Task | Command |
+|---|---|
+| Run the backup now | `ops/backup.sh run` |
+| Dump to a local file | `ops/backup.sh local campus.sql.gz` |
+| List cloud backups | `ops/restore.sh --list gs://dv-dias-abris-7316-backups/mysql/` |
+| Restore | `ops/restore.sh --yes <file or gs:// object>` |
+| Check the service | `ops/healthcheck.sh --cluster http://<ingress address>` |
+
+`restore.sh` checks that the file is complete before it touches the database.
+
+### Checked on a local k3s
+
+The local overlay keeps the backups on a volume instead of a bucket.
+
+- The backup job completed and stored the file.
+- Restore drill: three games added, table `items` dropped (the API answered
+  500), restored from a local dump, all three games back.
+- A broken file is refused; `healthcheck.sh` exits 1 when the service is down.
+
+Not checked yet: the upload to the bucket, which needs the GCP project.
