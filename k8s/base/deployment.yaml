@@ -38,8 +38,9 @@ spec:
             matchLabels:
               app.kubernetes.io/name: campus-app
       initContainers:
-        # The app exits at start-up if the database does not answer, so wait
-        # for MySQL here instead of restarting the app again and again.
+        # The app exits at start-up if MySQL does not answer, and it switches
+        # analytics off for good if ClickHouse is not there yet, so wait for
+        # both here.
         - name: wait-for-db
           image: campus-app
           command:
@@ -47,13 +48,16 @@ spec:
             - -c
             - |
               import socket, sys, time
-              for _ in range(150):
-                  try:
-                      socket.create_connection(("mysql.campus.svc.cluster.local", 3306), 2).close()
-                      sys.exit(0)
-                  except OSError:
-                      time.sleep(2)
-              sys.exit(1)
+              targets = [("mysql.campus.svc.cluster.local", 3306), ("clickhouse.campus.svc.cluster.local", 8123)]
+              for host, port in targets:
+                  for attempt in range(150):
+                      try:
+                          socket.create_connection((host, port), 2).close()
+                          break
+                      except OSError:
+                          time.sleep(2)
+                  else:
+                      sys.exit(1)
           resources:
             requests:
               cpu: 10m

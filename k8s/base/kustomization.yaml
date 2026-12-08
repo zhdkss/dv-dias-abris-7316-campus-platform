@@ -11,6 +11,8 @@ resources:
   - pdb.yaml
   - mysql-service.yaml
   - mysql-statefulset.yaml
+  - clickhouse-service.yaml
+  - clickhouse-statefulset.yaml
 
 configMapGenerator:
   - name: mysql-config
@@ -18,5 +20,9 @@ configMapGenerator:
       - mysql/roles.sh
       - mysql/schema.sql
       - mysql/custom.cnf
+  - name: clickhouse-config
+    files:
+      - clickhouse/setup.sh
+      - clickhouse/schema.sql
 generatorOptions:
   disableNameSuffixHash: true

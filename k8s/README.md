@@ -77,4 +77,27 @@ bash ops/mysql-check.sh
 
 `ops/mysql-check.sh` result: `app_ro` can `SELECT` but `INSERT` and `DELETE` fail with `ERROR 1142 command denied`; `app_rw` can insert and delete rows but `DROP TABLE` and `ALTER TABLE` fail with the same error; `admin` can alter the table. A 15-character password and a 16-character one without a digit or without an upper case letter are rejected; `Abcdefgh12345678` (16 characters, no symbol) is accepted. After `kubectl delete pod mysql-0` the new pod mounted the same volume and the item created through the app was still there.
 
-ClickHouse manifests come with their own change.
+## Analytics: ClickHouse
+
+ClickHouse 25.3 runs as a StatefulSet (`clickhouse-0`, 5Gi volume) behind the headless Service `clickhouse`, not exposed outside the cluster. The app writes an event for every create, update, delete and attachment into `campus.events`. `base/clickhouse/setup.sh` runs on the first start and can be run again:
+
+| User | Privileges | Used by |
+|---|---|---|
+| `admin` | everything | setup |
+| `analytics` | `CREATE TABLE, INSERT, SELECT` on `campus.events` | the app |
+| `analyst` | `SELECT` on `campus.events` | dashboards and queries |
+
+Passwords come from the Secret `clickhouse-secrets`; the app gets `CLICKHOUSE_URL` in `campus-app-secrets`. The app switches analytics off if ClickHouse is missing when it starts, so the init container waits for it.
+
+The query behind the dashboard panel, and proof of the privileges:
+
+```bash
+bash ops/clickhouse-check.sh
+```
+
+```sql
+SELECT toStartOfHour(ts) AS hour, action, count() AS events
+FROM campus.events GROUP BY hour, action ORDER BY hour, action;
+```
+
+Checked on a local k3s: after creating, updating and deleting a game through the app the query showed one `create`, one `update` and one `delete` event; `analyst` cannot insert and `analytics` cannot drop the table (`ACCESS_DENIED`).
