@@ -66,3 +66,9 @@ variable "backup_retention_days" {
     error_message = "Retention must be at least one day."
   }
 }
+
+variable "github_repository" {
+  description = "Repository (owner/name) whose GitHub Actions may deploy."
+  type        = string
+  default     = "zhdkss/dv-dias-abris-7316-campus-platform"
+}

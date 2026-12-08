@@ -32,6 +32,14 @@ resource "google_container_cluster" "main" {
     }
   }
 
+  # kubectl can also use the cluster's DNS name, protected by IAM. CD uses it,
+  # because GitHub-hosted runners have no fixed address to allow above.
+  control_plane_endpoints_config {
+    dns_endpoint_config {
+      allow_external_traffic = true
+    }
+  }
+
   workload_identity_config {
     workload_pool = "${var.project_id}.svc.id.goog"
   }

@@ -58,15 +58,6 @@ resource "google_storage_bucket_iam_member" "app_files" {
   member = "serviceAccount:${google_service_account.workload["app"].email}"
 }
 
-# External Secrets Operator: read the project's secrets.
-resource "google_secret_manager_secret_iam_member" "eso" {
-  for_each = google_secret_manager_secret.secrets
-
-  secret_id = each.value.id
-  role      = "roles/secretmanager.secretAccessor"
-  member    = "serviceAccount:${google_service_account.workload["eso"].email}"
-}
-
 # Fluent Bit: write pod logs to Cloud Logging.
 resource "google_project_iam_member" "fluent_bit" {
   project = var.project_id
