@@ -61,7 +61,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     registry = CollectorRegistry()
     requests_total = Counter("http_requests_total", "HTTP requests", ["method", "route", "status"], registry=registry)
-    latency = Histogram("http_request_duration_seconds", "Request latency", ["method", "route"], registry=registry)
+    latency = Histogram(
+        "http_request_duration_seconds",
+        "Request latency",
+        ["method", "route"],
+        # 0.4 is the alert threshold, so it has its own bucket.
+        buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.4, 0.5, 1, 2.5, 5, 10),
+        registry=registry,
+    )
     items_total = Gauge("items_total", "Items stored in the database", registry=registry)
     db_up = Gauge("db_up", "1 if the database answers", registry=registry)
 

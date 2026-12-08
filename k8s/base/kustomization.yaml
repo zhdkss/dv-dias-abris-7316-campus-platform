@@ -15,6 +15,7 @@ resources:
   - clickhouse-statefulset.yaml
   - backup-serviceaccount.yaml
   - backup-cronjob.yaml
+  - metrics.yaml
   - ../../ops
 
 configMapGenerator:
