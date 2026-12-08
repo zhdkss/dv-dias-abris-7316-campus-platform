@@ -1,0 +1,34 @@
+groups:
+  - name: campus
+    rules:
+      # Variant: alert_error_rate_pct = 5
+      - alert: HighErrorRate
+        expr: |
+          100 * sum(rate(http_requests_total{job="app",status=~"5..",route!~"/healthz|/readyz|/metrics"}[5m]))
+            / sum(rate(http_requests_total{job="app",route!~"/healthz|/readyz|/metrics"}[5m])) > 5
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "More than 5% of requests fail with 5xx"
+          description: "Current value: {{ $value | humanize }}%"
+      # Variant: alert_p95_ms = 400
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="app",route!~"/healthz|/readyz|/metrics"}[5m]))) > 0.4
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "p95 latency is above 400 ms"
+          description: "Current value: {{ $value | humanizeDuration }}"
+      - alert: DatabaseDown
+        expr: mysql_up == 0 or absent(mysql_up)
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "MySQL does not answer"
+      - alert: AppDown
+        expr: absent(up{job="app"} == 1)
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "No app pod can be scraped"

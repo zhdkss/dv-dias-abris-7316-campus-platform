@@ -1,0 +1,22 @@
+# Prometheus, Grafana and node-exporter. Apply: kubectl apply -k k8s/monitoring
+# Needs the Secret grafana-admin (ops/local-secrets.sh or ops/sync-secrets.sh).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - namespace.yaml
+  - prometheus.yaml
+  - node-exporter.yaml
+  - grafana.yaml
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - files/prometheus.yml
+      - files/alerts.yml
+  - name: grafana-provisioning
+    files:
+      - files/datasource.yml
+      - files/dashboards.yml
+  - name: grafana-dashboards
+    files:
+      - files/red-dashboard.json

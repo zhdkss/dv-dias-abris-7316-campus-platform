@@ -7,3 +7,9 @@ misconfigurations:
       False positive. Trivy matches the key names PASSWORD_MIN_LENGTH and
       PASSWORD_REQUIRE_SYMBOL (password policy numbers), not password values.
       Real secrets are in the Secret campus-app-secrets.
+  - id: AVD-KSV-0121
+    paths:
+      - k8s/monitoring/node-exporter.yaml
+    statement: >-
+      Accepted. node-exporter measures the node, so it must read the host's
+      /proc and /sys. Both are mounted read-only, as a non-root user.

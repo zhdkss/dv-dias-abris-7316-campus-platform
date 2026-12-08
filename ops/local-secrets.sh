@@ -51,4 +51,9 @@ analytics_password=$(db_password)
   --from-literal=CLICKHOUSE_URL="clickhouse://analytics:${analytics_password}@clickhouse.campus.svc.cluster.local:8123/campus" \
   --dry-run=client -o yaml | "${KUBECTL[@]}" apply -f -
 
+"${KUBECTL[@]}" create namespace monitoring --dry-run=client -o yaml | "${KUBECTL[@]}" apply -f -
+"${KUBECTL[@]}" -n monitoring create secret generic grafana-admin \
+  --from-literal=admin-password="$(db_password)" \
+  --dry-run=client -o yaml | "${KUBECTL[@]}" apply -f -
+
 echo "secrets mysql-secrets, clickhouse-secrets and campus-app-secrets are ready"
