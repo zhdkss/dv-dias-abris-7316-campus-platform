@@ -9,7 +9,7 @@
 - Fluent Bit logging, secret sync and password rotation
 - Delivery workflow
 
-## 0.2.0 - 2026-12-07
+## 0.2.0 - 2026-12-06
 
 ### Added
 - Terraform for the GCP platform
