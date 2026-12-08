@@ -6,8 +6,10 @@ kind: Kustomization
 resources:
   - ../../base
   - ingress.yaml
+  - backup-pvc.yaml
 patches:
   - path: patch-config.yaml
+  - path: patch-backup.yaml
 images:
   - name: campus-app
     newName: campus-app

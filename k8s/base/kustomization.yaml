@@ -13,6 +13,9 @@ resources:
   - mysql-statefulset.yaml
   - clickhouse-service.yaml
   - clickhouse-statefulset.yaml
+  - backup-serviceaccount.yaml
+  - backup-cronjob.yaml
+  - ../../ops
 
 configMapGenerator:
   - name: mysql-config
