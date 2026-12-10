@@ -1,0 +1,20 @@
+$ kubectl -n campus rollout undo deployment/app; kubectl -n campus rollout status deployment/app --timeout=300s | tail -1; kubectl -n campus get deploy app -o wide; curl -s http://127.0.0.1/info; echo; kubectl -n campus rollout history deployment/app
+deployment.apps/app rolled back
+deployment "app" successfully rolled out
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                                                                SELECTOR
+app    2/2     2            2           25m   app          463119698991.dkr.ecr.us-east-1.amazonaws.com/dv-dias-abris-7316-campus-app:7d5edec746946c56ed23e1de1b65e251b07be5f7   app.kubernetes.io/name=campus-app
+{"app":"Board games library","owner":"DIAS ABRIS (S23067703)","version":"81ebc1f0d45c2bef73cda3229fbfe94065f0651d","git_sha":"81ebc1f0d45c2bef73cda3229fbfe94065f0651d","hostname":"app-7bc4dbc98d-jbkzf","db_engine":"mysql","storage_backend":"s3","analytics":true}
+deployment.apps/app 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+4         <none>
+5         <none>
+
+
+$ load from the laptop during the rollback
+url: http://dv-dias-abris-7316-alb-1297560637.us-east-1.elb.amazonaws.com/api/items
+seconds: 90 workers: 5 requests: 891
+status codes: {200: 891}
+$ curl /info a few minutes after the rollback
+{"app":"Board games library","owner":"DIAS ABRIS (S23067703)","version":"dev","git_sha":"","hostname":"app-fff5c4bb8-gj284","db_engine":"mysql","storage_backend":"s3","analytics":true}

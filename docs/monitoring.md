@@ -4,9 +4,10 @@ Prometheus, Grafana and node-exporter run in the namespace `monitoring`
 (`kubectl apply -k k8s/monitoring`); the MySQL exporter runs next to the
 database. Nothing is exposed outside the cluster:
 
-    kubectl -n monitoring port-forward svc/grafana 3000:3000
+    ops/tunnel.sh grafana        # http://localhost:3000
+    ops/tunnel.sh prometheus     # http://localhost:9090
 
-Sign in as `admin` with the password from the Secret `grafana-admin`. The RED
+Sign in as `admin` with the secret `dv-dias-abris-7316-grafana-admin-password`. The RED
 dashboard is [red-dashboard.json](../k8s/monitoring/files/red-dashboard.json).
 
 | Alert | Condition | For |
@@ -16,16 +17,16 @@ dashboard is [red-dashboard.json](../k8s/monitoring/files/red-dashboard.json).
 | DatabaseDown | MySQL does not answer | 1 min |
 | AppDown | no app pod can be scraped | 1 min |
 
-Alerts are shown in Prometheus (`svc/prometheus`, page /alerts). There is no
-Alertmanager, so no notification is sent.
+Alerts are shown in Prometheus (page /alerts). There is no Alertmanager, so no
+notification is sent.
 
-## Drill: HighErrorRate (local k3s, 2026-12-09)
+## Drill: HighErrorRate (AWS, 2026-12-10)
 
-1. Broke the app: `REVOKE SELECT ON campus.* FROM 'app_rw'@'%'`.
-2. Sent requests to `/api/items`; they returned 500.
-3. The alert went pending, then firing with 50% errors
-   ([API output](evidence/alert-fired-local.json)).
-4. Repaired: `kubectl -n campus exec mysql-0 -- /config/roles.sh`; 200 again.
+1. Broke the app: `RENAME TABLE items TO items_off`; the API returned 500.
+2. Sent load for 280 s. `HighErrorRate` fired at 100%
+   ([output](evidence/aws/alert.txt)).
+3. Repaired with `RENAME TABLE items_off TO items`; 200 again.
 
-Lesson: the readiness probe only pings the database, so pods stayed Ready while
-every query failed. The error-rate alert is what catches this.
+What the first attempt showed: `/metrics` counts the rows of the table, so it
+failed too, Prometheus lost the app and only `AppDown` fired. The endpoint now
+survives that (`app/main.py`, covered by a test).

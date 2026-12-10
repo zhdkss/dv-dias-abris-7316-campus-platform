@@ -1,0 +1,48 @@
+$ agent=$(kubectl get nodes -o name | grep -v $(hostname) | head -1); kubectl -n campus get pods -o wide; kubectl drain $agent --ignore-daemonsets --delete-emptydir-data --timeout=180s; sleep 20; kubectl get nodes; kubectl -n campus get pods -o wide; kubectl -n campus rollout status deployment/app --timeout=120s
+NAME                                       READY   STATUS      RESTARTS   AGE   IP           NODE                          NOMINATED NODE   READINESS GATES
+app-fff5c4bb8-w2bsp                        1/1     Running     0          87s   10.42.1.20   ip-10-110-1-47.ec2.internal   <none>           <none>
+app-fff5c4bb8-zq9jb                        1/1     Running     0          95s   10.42.1.19   ip-10-110-1-47.ec2.internal   <none>           <none>
+clickhouse-0                               1/1     Running     0          26m   10.42.0.13   ip-10-110-1-10.ec2.internal   <none>           <none>
+mysql-0                                    1/1     Running     0          26m   10.42.0.14   ip-10-110-1-10.ec2.internal   <none>           <none>
+mysql-backup-manual-20261210042302-2zz4g   0/1     Completed   0          12m   10.42.1.11   ip-10-110-1-47.ec2.internal   <none>           <none>
+mysqld-exporter-d8bcd565d-4lg28            1/1     Running     0          26m   10.42.1.4    ip-10-110-1-47.ec2.internal   <none>           <none>
+node/ip-10-110-1-47.ec2.internal cordoned
+Warning: ignoring DaemonSet-managed Pods: kube-system/svclb-traefik-2ed43128-s2zhb, logging/fluent-bit-mg7rs, monitoring/node-exporter-6qd7g
+evicting pod campus/app-fff5c4bb8-zq9jb
+evicting pod campus/mysql-backup-manual-20261210042302-2zz4g
+evicting pod campus/mysqld-exporter-d8bcd565d-4lg28
+evicting pod kube-system/helm-install-traefik-mkklz
+evicting pod kube-system/traefik-d7f76869f-lmqn7
+evicting pod monitoring/grafana-755c89c946-xt8v5
+evicting pod campus/app-fff5c4bb8-w2bsp
+evicting pod monitoring/prometheus-58db57d764-bm5gx
+pod/mysql-backup-manual-20261210042302-2zz4g evicted
+pod/helm-install-traefik-mkklz evicted
+error when evicting pods/"app-fff5c4bb8-zq9jb" -n "campus" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/grafana-755c89c946-xt8v5 evicted
+pod/mysqld-exporter-d8bcd565d-4lg28 evicted
+pod/prometheus-58db57d764-bm5gx evicted
+pod/traefik-d7f76869f-lmqn7 evicted
+evicting pod campus/app-fff5c4bb8-zq9jb
+error when evicting pods/"app-fff5c4bb8-zq9jb" -n "campus" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/app-fff5c4bb8-w2bsp evicted
+evicting pod campus/app-fff5c4bb8-zq9jb
+error when evicting pods/"app-fff5c4bb8-zq9jb" -n "campus" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod campus/app-fff5c4bb8-zq9jb
+pod/app-fff5c4bb8-zq9jb evicted
+node/ip-10-110-1-47.ec2.internal drained
+NAME                          STATUS                     ROLES                  AGE   VERSION
+ip-10-110-1-10.ec2.internal   Ready                      control-plane,master   33m   v1.31.4+k3s1
+ip-10-110-1-47.ec2.internal   Ready,SchedulingDisabled   <none>                 33m   v1.31.4+k3s1
+NAME                              READY   STATUS    RESTARTS   AGE   IP           NODE                          NOMINATED NODE   READINESS GATES
+app-fff5c4bb8-gj284               1/1     Running   0          43s   10.42.0.22   ip-10-110-1-10.ec2.internal   <none>           <none>
+app-fff5c4bb8-wt5dv               1/1     Running   0          27s   10.42.0.26   ip-10-110-1-10.ec2.internal   <none>           <none>
+clickhouse-0                      1/1     Running   0          27m   10.42.0.13   ip-10-110-1-10.ec2.internal   <none>           <none>
+mysql-0                           1/1     Running   0          27m   10.42.0.14   ip-10-110-1-10.ec2.internal   <none>           <none>
+mysqld-exporter-d8bcd565d-jzr26   1/1     Running   0          43s   10.42.0.21   ip-10-110-1-10.ec2.internal   <none>           <none>
+deployment "app" successfully rolled out
+
+$ load from the laptop during the drain
+url: http://dv-dias-abris-7316-alb-1297560637.us-east-1.elb.amazonaws.com/api/items
+seconds: 150 workers: 5 requests: 1661
+status codes: {200: 1661}

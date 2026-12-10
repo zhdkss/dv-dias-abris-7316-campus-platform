@@ -1,4 +1,4 @@
-# 0003. Secrets copied from Secret Manager by a script
+# 0003. Secrets copied from Secrets Manager by a script
 
 Status: accepted
 
@@ -6,13 +6,12 @@ Status: accepted
 Values must not be in git, images or Terraform state.
 
 ## Decision
-`ops/sync-secrets.sh` creates Kubernetes Secrets from Secret Manager; pods mount
-them as files. The operator runs it; CI has no access to secret values.
+`ops/sync-secrets.sh` creates Kubernetes Secrets from AWS Secrets Manager; pods
+mount them as files. It runs on the server node with the instance role.
 
 ## Alternatives
-- External Secrets Operator: refreshes by itself, but is one more component with
-  its own identity.
-- Secret Manager CSI driver: ties the manifests to GKE.
+- External Secrets Operator: refreshes by itself, but is one more component.
+- Secrets Store CSI driver: more moving parts on k3s.
 
 ## Consequences
 Rotation needs a command (`ops/rotate-db-password.sh`), it is not automatic.

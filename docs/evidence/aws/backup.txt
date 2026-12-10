@@ -1,0 +1,8 @@
+$ bash ops/backup.sh run; aws s3 ls s3://dv-dias-abris-7316-backups-463119698991/mysql/
+job.batch/mysql-backup-manual-20261210042302 created
+job.batch/mysql-backup-manual-20261210042302 condition met
+dumped /work/campus-20261210T042322Z.sql.gz (900 bytes)
+upload: ../work/campus-20261210T042322Z.sql.gz to s3://dv-dias-abris-7316-backups-463119698991/mysql/campus-20261210T042322Z.sql.gz
+stored s3://dv-dias-abris-7316-backups-463119698991/mysql/campus-20261210T042322Z.sql.gz
+2026-12-10 04:23:38        900 campus-20261210T042322Z.sql.gz
+

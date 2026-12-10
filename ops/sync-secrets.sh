@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Copies the secrets from Google Secret Manager into Kubernetes Secrets.
+# Copies the secrets from AWS Secrets Manager into Kubernetes Secrets.
+# Runs on the k3s server node (ops/aws-run.sh 'ops/sync-secrets.sh').
 # Values are passed through private temporary files, never through arguments.
 #
-#   ops/sync-secrets.sh --init PROJECT   first add a random value to every
-#                                        secret that has none, then copy
-#   ops/sync-secrets.sh PROJECT          copy the latest versions
+#   ops/sync-secrets.sh --init   first add a random value to every secret that
+#                                has none, then copy
+#   ops/sync-secrets.sh          copy the current versions
 set -euo pipefail
 
 PREFIX="dv-dias-abris-7316"
@@ -13,25 +14,27 @@ NAMES=(secret-key mysql-root-password mysql-admin-password mysql-app-rw-password
   clickhouse-analyst-password grafana-admin-password)
 
 usage() {
-  echo "usage: $0 [--init] PROJECT_ID" >&2
+  echo "usage: $0 [--init]" >&2
 }
 
 init=0
-if [ "${1:-}" = "--init" ]; then
-  init=1
-  shift
-fi
-case "${1:-}" in
-  -h | --help)
+case "${1:-}:$#" in
+  :0) ;;
+  --init:1) init=1 ;;
+  -h:* | --help:*)
     usage
     exit 0
     ;;
-  "" | -*)
+  *)
     usage
     exit 2
     ;;
 esac
-project=$1
+export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
+
+get_secret() {
+  aws secretsmanager get-secret-value --secret-id "$1" --query SecretString --output text
+}
 
 umask 077
 tmp=$(mktemp -d)
@@ -44,11 +47,13 @@ random_value() {
 
 for name in "${NAMES[@]}"; do
   id="$PREFIX-$name"
-  if [ "$init" = 1 ] && ! gcloud secrets versions access latest --secret="$id" --project="$project" >/dev/null 2>&1; then
-    random_value | gcloud secrets versions add "$id" --data-file=- --project="$project" >/dev/null
+  if [ "$init" = 1 ] && ! get_secret "$id" >/dev/null 2>&1; then
+    random_value >"$tmp/new"
+    aws secretsmanager put-secret-value --secret-id "$id" --secret-string "file://$tmp/new" >/dev/null
     echo "added a value to $id"
   fi
-  gcloud secrets versions access latest --secret="$id" --project="$project" >"$tmp/$name"
+  value=$(get_secret "$id")
+  printf '%s' "$value" >"$tmp/$name"
 done
 
 printf 'clickhouse://analytics:%s@clickhouse.campus.svc.cluster.local:8123/campus' \

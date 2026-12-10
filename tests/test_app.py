@@ -73,6 +73,16 @@ def test_metrics(client):
     assert "db_up 1.0" in body
 
 
+def test_metrics_survive_a_broken_table(client, monkeypatch):
+    def broken(self):
+        raise RuntimeError("table is gone")
+
+    monkeypatch.setattr("app.db.Database.count_items", broken)
+    r = client.get("/metrics")
+    assert r.status_code == 200
+    assert "db_up 1.0" in r.text
+
+
 def test_password_checker(client):
     weak = client.post("/api/admin/check-password", json={"password": "password"}).json()
     assert weak["ok"] is False

@@ -148,7 +148,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         up = db.ping()
         db_up.set(1 if up else 0)
         if up:
-            items_total.set(db.count_items())
+            # A broken table must not take the metrics down with it, or the
+            # errors it causes can no longer be seen.
+            try:
+                items_total.set(db.count_items())
+            except Exception:
+                log.warning("could not count items", exc_info=True)
         return Response(generate_latest(registry), media_type=CONTENT_TYPE_LATEST)
 
     @app.get("/api/items", response_model=list[ItemOut])

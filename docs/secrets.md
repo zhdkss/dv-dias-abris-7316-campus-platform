@@ -1,13 +1,15 @@
 # Secrets
 
-Terraform creates empty secrets in Secret Manager, so no value is in git or in
-the Terraform state. `ops/sync-secrets.sh` copies them into Kubernetes Secrets;
-the pods read them as files.
+Terraform creates empty secrets in AWS Secrets Manager, so no value is in git or
+in the Terraform state. `ops/sync-secrets.sh` runs on the server node with the
+instance role, copies them into Kubernetes Secrets, and the pods read them as
+files.
 
-    ops/sync-secrets.sh --init <project>     # first time
-    ops/rotate-db-password.sh <project>      # rotate the app's database password
+    ops/aws-run.sh 'bash ops/sync-secrets.sh --init'   # first time
+    ops/aws-run.sh 'bash ops/rotate-db-password.sh'    # rotate app_rw
 
-Tested on a local k3s with a stand-in `gcloud` that kept the values in local
-files: sync created the four Secrets, and rotation changed the password of
-`app_rw` while the app answered 200 afterwards. Not yet run against the real
-Secret Manager.
+Rotation run on 2026-12-10: new version in Secrets Manager, synced, applied in
+MySQL, app restarted, API 200 ([output](evidence/aws/secrets.txt)).
+
+The k3s join token is the one secret created by Terraform; it is in the local
+state file, which is not committed.

@@ -1,0 +1,9 @@
+$ aws ec2 describe-security-group-rules
+sg-04dc2fc3d992d27cd	True	tcp	80	None	sg-0e8417d4df366027d	To the ingress on the nodes
+sg-04dc2fc3d992d27cd	False	tcp	80	0.0.0.0/0	None	HTTP from the internet
+sg-0e8417d4df366027d	True	-1	-1	0.0.0.0/0	None	Images, packages and AWS APIs through the NAT gateway
+sg-0e8417d4df366027d	False	-1	-1	None	sg-0e8417d4df366027d	Cluster traffic between the nodes
+sg-0e8417d4df366027d	False	tcp	80	None	sg-04dc2fc3d992d27cd	HTTP from the load balancer
+dv-dias-abris-7316-public-1	10.110.0.0/24
+dv-dias-abris-7316-public-2	10.110.2.0/24
+dv-dias-abris-7316-private	10.110.1.0/24

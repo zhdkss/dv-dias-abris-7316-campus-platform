@@ -1,8 +1,9 @@
 # Delivery. Merge to main deploys the commit SHA; a tag v* creates a GitHub
 # Release and deploys that version after approval in the environment "prod".
-# Cloud jobs are skipped until the repository variables GCP_PROJECT_ID,
-# GCP_WIF_PROVIDER and GCP_DEPLOY_SA are set (terraform output). No keys.
-# Rollback: run this workflow by hand with an image tag that already exists.
+# Cloud jobs run only when the repository variable AWS_DEPLOY is "true".
+# AWS Academy Learner Lab cannot create an OIDC role, so the short-lived session
+# credentials are pasted into the GitHub secrets before a deploy (they expire
+# with the lab session). Rollback: run this workflow with an older image tag.
 name: cd
 
 on:
@@ -23,10 +24,11 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REGION: europe-west3
-  ZONE: europe-west3-a
-  CLUSTER: dv-dias-abris-7316-gke
-  REPOSITORY: dv-dias-abris-7316-images
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+  REPOSITORY: dv-dias-abris-7316-campus-app
 
 jobs:
   release:
@@ -42,62 +44,39 @@ jobs:
         run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
 
   build:
-    if: vars.GCP_PROJECT_ID != '' && github.event_name == 'push'
+    if: vars.AWS_DEPLOY == 'true' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_DEPLOY_SA }}
-      - uses: google-github-actions/setup-gcloud@v2
       - name: Build and push
-        env:
-          PROJECT: ${{ vars.GCP_PROJECT_ID }}
         run: |
           tag="$GITHUB_SHA"
           [ "$GITHUB_REF_TYPE" = tag ] && tag="${GITHUB_REF_NAME#v}"
-          image="$REGION-docker.pkg.dev/$PROJECT/$REPOSITORY/campus-app:$tag"
-          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          docker build -t "$image" .
-          docker push "$image"
+          account=$(aws sts get-caller-identity --query Account --output text)
+          registry="$account.dkr.ecr.$AWS_REGION.amazonaws.com"
+          # Tags are immutable: a re-run keeps the image that is already there.
+          if aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$tag" >/dev/null 2>&1; then
+            exit 0
+          fi
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          docker build --build-arg GIT_SHA="$GITHUB_SHA" --build-arg APP_VERSION="$tag" \n            -t "$registry/$REPOSITORY:$tag" .
+          docker push "$registry/$REPOSITORY:$tag"
 
   deploy:
     needs: build
     if: >-
-      !cancelled() && vars.GCP_PROJECT_ID != '' &&
+      !cancelled() && vars.AWS_DEPLOY == 'true' &&
       (needs.build.result == 'success' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     # Versions and manual rollbacks wait for approval; merges to main do not.
-    environment: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' && 'prod' || 'dev' }}
-    permissions:
-      contents: read
-      id-token: write
+    environment: ${{ (github.ref_type == 'tag' || github.event_name == 'workflow_dispatch') && 'prod' || 'dev' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_DEPLOY_SA }}
-      - uses: google-github-actions/setup-gcloud@v2
-        with:
-          install_components: gke-gcloud-auth-plugin,kubectl
-      - name: Deploy
+      - name: Deploy through SSM
         env:
-          PROJECT: ${{ vars.GCP_PROJECT_ID }}
           INPUT_TAG: ${{ inputs.image_tag }}
         run: |
           tag="${INPUT_TAG:-$GITHUB_SHA}"
           [ "$GITHUB_REF_TYPE" = tag ] && tag="${GITHUB_REF_NAME#v}"
           [[ "$tag" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "bad image tag" >&2; exit 1; }
-          sed -i "s/REPLACE_WITH_PROJECT_ID/$PROJECT/g" k8s/overlays/gke/*.yaml
-          sed -i "s/newTag: .*/newTag: \"$tag\"/" k8s/overlays/gke/kustomization.yaml
-          gcloud container clusters get-credentials "$CLUSTER" --zone "$ZONE" --project "$PROJECT" --dns-endpoint
-          kubectl apply -k k8s/overlays/gke
-          if ! kubectl -n campus rollout status deployment/app --timeout=300s; then
-            kubectl -n campus rollout undo deployment/app
-            exit 1
-          fi
+          REF="$GITHUB_SHA" bash ops/aws-run.sh "bash ops/deploy.sh $tag"

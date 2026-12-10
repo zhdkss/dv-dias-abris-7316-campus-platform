@@ -1,0 +1,17 @@
+# The real platform: k3s on EC2, ECR, S3, load balancer in front of Traefik.
+# ops/deploy.sh fills in REPLACE_WITH_REGISTRY, REPLACE_WITH_ACCOUNT and newTag.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - ingress.yaml
+  - traefik.yaml
+patches:
+  - path: patch-config.yaml
+  - path: patch-app.yaml
+  - path: patch-databases.yaml
+  - path: patch-backup.yaml
+images:
+  - name: campus-app
+    newName: REPLACE_WITH_REGISTRY
+    newTag: "0.0.0" # the git SHA or the semver tag; never latest

@@ -52,9 +52,9 @@ spec:
                 - { name: tmp, mountPath: /tmp }
           containers:
             - name: upload
-              image: google/cloud-sdk:504.0.1-slim
+              image: amazon/aws-cli:2.22.35
               command: ["bash", "/ops/backup.sh", "upload", "/work"]
-              args: ["gs://dv-dias-abris-7316-backups/mysql"]
+              args: ["s3://REPLACE_IN_OVERLAY/mysql"]
               env:
                 - name: HOME
                   value: /tmp

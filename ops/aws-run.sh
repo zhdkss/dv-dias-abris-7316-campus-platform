@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Runs a command on the k3s server node through SSM (no SSH), inside a checkout
+# of this repository at REF (default main). Needs AWS credentials.
+#   ops/aws-run.sh 'kubectl get nodes'
+#   REF=<commit> ops/aws-run.sh 'ops/deploy.sh <tag>'
+set -euo pipefail
+
+REPO="https://github.com/zhdkss/dv-dias-abris-7316-campus-platform.git"
+REF="${REF:-main}"
+REGION="${AWS_REGION:-us-east-1}"
+# The AWS CLI on Windows would otherwise fail on non-ASCII output.
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8 AWS_CLI_OUTPUT_ENCODING=utf-8
+
+usage() {
+  echo "usage: $0 'command'" >&2
+}
+
+[ "$#" -eq 1 ] || {
+  usage
+  exit 2
+}
+[[ $REF =~ ^[A-Za-z0-9._/-]+$ ]] || {
+  echo "aws-run: bad REF" >&2
+  exit 1
+}
+
+id=$(aws ec2 describe-instances --region "$REGION" \
+  --filters Name=tag:Name,Values=dv-dias-abris-7316-server Name=instance-state-name,Values=running \
+  --query 'Reservations[0].Instances[0].InstanceId' --output text)
+[ "$id" != None ] || {
+  echo "aws-run: the server instance is not running" >&2
+  exit 1
+}
+
+script="set -e
+export HOME=/root KUBECONFIG=/etc/rancher/k3s/k3s.yaml PATH=\$PATH:/usr/local/bin
+[ -d /opt/campus ] || git clone -q $REPO /opt/campus
+cd /opt/campus
+git fetch -q --tags origin
+git checkout -qf $REF
+if git symbolic-ref -q HEAD >/dev/null; then git reset -q --hard origin/$REF; fi
+$1"
+
+# SSM runs the script with sh, so it is handed to bash.
+params=$(SCRIPT="$script" python3 -c 'import base64,json,os
+b=base64.b64encode(os.environ["SCRIPT"].encode()).decode()
+print(json.dumps({"commands":["echo %s | base64 -d | bash 2>&1" % b],"executionTimeout":["1800"]}))')
+
+command_id=$(aws ssm send-command --region "$REGION" --instance-ids "$id" \
+  --document-name AWS-RunShellScript --parameters "$params" \
+  --query Command.CommandId --output text)
+
+while :; do
+  sleep 5
+  status=$(aws ssm get-command-invocation --region "$REGION" --command-id "$command_id" \
+    --instance-id "$id" --query Status --output text 2>/dev/null || echo Pending)
+  case "$status" in
+    Pending | InProgress | Delayed) ;;
+    *) break ;;
+  esac
+done
+aws ssm get-command-invocation --region "$REGION" --command-id "$command_id" \
+  --instance-id "$id" --query StandardOutputContent --output text
+[ "$status" = Success ] || {
+  echo "aws-run: command finished with status $status" >&2
+  exit 1
+}
