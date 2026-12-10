@@ -8,27 +8,32 @@ set -euo pipefail
 PREFIX="dv-dias-abris-7316"
 
 usage() {
-  echo "usage: $0 PROJECT_ID" >&2
+  echo "usage: $0" >&2
 }
 
-case "${1:-}" in
-  -h | --help)
+case "${1:-}:$#" in
+  :0) ;;
+  -h:* | --help:*)
     usage
     exit 0
     ;;
-  "" | -*)
+  *)
     usage
     exit 2
     ;;
 esac
-project=$1
+export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
 here=$(cd "$(dirname "$0")" && pwd)
 
 new="Aa1$(openssl rand -hex 24)"
-printf '%s' "$new" | gcloud secrets versions add "$PREFIX-mysql-app-rw-password" \
-  --data-file=- --project="$project" >/dev/null
-echo "new version added to Secret Manager"
-"$here/sync-secrets.sh" "$project"
+umask 077
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+printf '%s' "$new" >"$tmp"
+aws secretsmanager put-secret-value --secret-id "$PREFIX-mysql-app-rw-password" \
+  --secret-string "file://$tmp" >/dev/null
+echo "new version added to Secrets Manager"
+"$here/sync-secrets.sh"
 
 # The kubelet refreshes mounted Secrets with a delay of up to about a minute.
 echo "waiting for the database pod to see the new value"

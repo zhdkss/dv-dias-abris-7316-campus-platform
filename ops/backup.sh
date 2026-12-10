@@ -6,7 +6,7 @@
 #   ops/backup.sh local FILE        dump the database into a local .sql.gz file
 # Inside the pods of the CronJob mysql-backup:
 #   backup.sh dump DIR              write campus-<UTC time>.sql.gz into DIR
-#   backup.sh upload DIR DEST       copy it to DEST (gs://bucket/path or a folder)
+#   backup.sh upload DIR DEST       copy it to DEST (s3://bucket/path or a folder)
 #
 # The dump is made by app_ro, which can only read.
 set -euo pipefail
@@ -49,7 +49,7 @@ cmd_upload() {
     [ -f "$file" ] || continue
     found=1
     case "$dest" in
-      gs://*) gcloud storage cp "$file" "$dest/" ;;
+      s3://*) aws s3 cp --no-progress "$file" "$dest/" ;;
       *) mkdir -p "$dest" && cp "$file" "$dest/" ;;
     esac
     echo "stored $dest/$(basename "$file")"

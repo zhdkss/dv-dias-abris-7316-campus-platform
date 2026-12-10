@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Restores the campus database from a backup made by ops/backup.sh.
-# SOURCE is a local .sql.gz file or a gs://bucket/path object (needs gcloud).
+# SOURCE is a local .sql.gz file or an s3://bucket/path object (needs aws).
 # The tables in the dump are dropped and created again, so --yes is required.
 set -euo pipefail
 
@@ -8,7 +8,7 @@ NS="${NAMESPACE:-campus}"
 DB="campus"
 
 usage() {
-  echo "usage: $0 --list gs://bucket/path   show the available backups" >&2
+  echo "usage: $0 --list s3://bucket/path/   show the available backups" >&2
   echo "       $0 --yes SOURCE              replace the database with SOURCE" >&2
 }
 
@@ -25,7 +25,7 @@ admin_mysql() {
 
 case "${1:-}:$#" in
   --list:2)
-    gcloud storage ls -l "$2"
+    aws s3 ls "$2"
     exit 0
     ;;
   --yes:2) source=$2 ;;
@@ -43,7 +43,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 case "$source" in
-  gs://*) gcloud storage cp "$source" "$tmp/dump.sql.gz" ;;
+  s3://*) aws s3 cp --no-progress "$source" "$tmp/dump.sql.gz" ;;
   *)
     [ -f "$source" ] || die "no such file: $source"
     cp "$source" "$tmp/dump.sql.gz"

@@ -18,3 +18,26 @@ misconfigurations:
       - k8s/logging/base/daemonset.yaml
     statement: >-
       Accepted. The log shipper reads the node's /var/log, mounted read-only.
+  - id: AVD-AWS-0053
+    paths:
+      - terraform/cluster.tf
+    statement: >-
+      Intended. The load balancer is the only public entry point of the service.
+  - id: AVD-AWS-0054
+    paths:
+      - terraform/cluster.tf
+    statement: >-
+      Accepted. There is no domain name, so no certificate; the assignment
+      allows plain HTTP on the load balancer address.
+  - id: AVD-AWS-0104
+    paths:
+      - terraform/network.tf
+    statement: >-
+      Accepted. The private nodes need outbound access through the NAT gateway
+      for images, packages and AWS APIs. Nothing can connect in this way.
+  - id: AVD-AWS-0132
+    paths:
+      - terraform/storage.tf
+    statement: >-
+      Accepted. Buckets are encrypted with S3-managed keys; a customer key
+      adds cost and key administration for a short-lived project.

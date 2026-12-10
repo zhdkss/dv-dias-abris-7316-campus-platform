@@ -8,5 +8,3 @@ configMapGenerator:
     behavior: merge
     files:
       - output.conf
-patches:
-  - path: patch-serviceaccount.yaml

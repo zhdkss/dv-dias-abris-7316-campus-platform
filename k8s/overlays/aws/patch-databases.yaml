@@ -1,0 +1,33 @@
+# The k3s volumes are local disks of one node, so the databases stay on the
+# server node. The node failure drill drains the agent.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+spec:
+  template:
+    spec:
+      # Same user as in the base; repeated so that scanning this file is accurate.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: "true"
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: clickhouse
+spec:
+  template:
+    spec:
+      # Same user as in the base; repeated so that scanning this file is accurate.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: "true"

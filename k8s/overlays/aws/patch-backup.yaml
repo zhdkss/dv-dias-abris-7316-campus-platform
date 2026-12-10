@@ -1,0 +1,26 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mysql-backup
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          # Repeated from the base so that scanning this file alone is accurate.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: upload
+              args: ["s3://dv-dias-abris-7316-backups-REPLACE_WITH_ACCOUNT/mysql"]
+              env:
+                - name: AWS_DEFAULT_REGION
+                  value: us-east-1
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
