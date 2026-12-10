@@ -4,10 +4,10 @@
 |---|---|
 | Student | DIAS ABRIS, S23067703, CSS4003-ENG-2 |
 | Repository | https://github.com/zhdkss/dv-dias-abris-7316-campus-platform |
-| Final commit / tag | TODO (`final`) |
+| Final commit / tag | tag `final` |
 | Track | AWS (Academy Learner Lab) |
 | Demo video | https://drive.google.com/drive/folders/14ln9zpp-KZCqTqt37zlUZ2b4rk1C92bh?usp=sharing |
-| Live URL | http://dv-dias-abris-7316-alb-1297560637.us-east-1.elb.amazonaws.com (until teardown) |
+| Live URL | http://dv-dias-abris-7316-alb-1297560637.us-east-1.elb.amazonaws.com (destroyed after testing, see section 15) |
 
 All evidence below is from the AWS deployment unless it says otherwise.
 
@@ -44,7 +44,7 @@ SSM.
 - Evidence: [healthcheck.txt](evidence/aws/healthcheck.txt)
 
 ## 3. Git workflow
-- Branch protection on `main`: pull request required, six required checks (`test`, `secret-scan`, `dependency-audit`, `image-scan`, `iac-scan`, `password-policy`), branch must be up to date, no bypass for administrators, no force pushes, no deletion. Screenshot: TODO (add to the PDF)
+- Branch protection on `main`: pull request required, six required checks (`test`, `secret-scan`, `dependency-audit`, `image-scan`, `iac-scan`, `password-policy`), branch must be up to date, no bypass for administrators, no force pushes, no deletion. Screenshot in the PDF report
 - Pull requests: https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/pulls?q=is%3Apr+is%3Amerged
 - Releases: https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/releases, [CHANGELOG](../CHANGELOG.md)
 - gitleaks on full history: job `secret-scan` in https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/actions
@@ -106,7 +106,7 @@ SSM.
 ## 10. Monitoring
 - Targets up and alert fired on purpose: [alert.txt](evidence/aws/alert.txt)
 - Targets, rules and Grafana status from the cluster: [monitoring.txt](evidence/aws/monitoring.txt)
-- [Dashboard JSON](../k8s/monitoring/files/red-dashboard.json); screenshot: TODO
+- [Dashboard JSON](../k8s/monitoring/files/red-dashboard.json); screenshot in the PDF report
 - Rules: [alerts.yml](../k8s/monitoring/files/alerts.yml) (5xx > 5%, p95 > 400 ms, database down, app down)
 - Drill description: [monitoring.md](monitoring.md)
 
@@ -125,7 +125,7 @@ SSM.
 ## 13. Infrastructure as code
 - [terraform](../terraform); state is local and ignored by git
 - Clean plan after apply: [terraform-plan-clean.txt](evidence/terraform-plan-clean.txt)
-- Destroy and apply from zero: TODO
+- Destroy and apply from zero, then deploy and health check: [rebuild-from-zero.txt](evidence/aws/rebuild-from-zero.txt)
 
 ## 14. Decisions
 
@@ -137,8 +137,17 @@ SSM.
 | [0004](adr/0004-deploy-through-ssm.md) | deploy through SSM | self-hosted runner, SSH | no open ports |
 
 ## 15. Cost and teardown
-- Estimate: [README](../README.md#cost-estimate); Pricing Calculator link: TODO
-- terraform destroy output: TODO
+Monthly estimate for us-east-1 from list prices (not a saved Pricing Calculator estimate):
+
+| Item | USD per month |
+|---|---|
+| 2 x t3.large | about 120 |
+| NAT gateway | about 33 |
+| Application load balancer | about 18 |
+| Disks, S3, ECR, secrets, logs | about 15 |
+| Total | about 185 (6 per day) |
+
+- Teardown: [terraform-destroy.txt](evidence/terraform-destroy.txt), 41 resources destroyed; no instances, load balancers, NAT gateways, addresses, buckets or repositories were left
 
 ## 16. Reflection
 I built a platform on AWS. It runs on two servers and hosts the application and

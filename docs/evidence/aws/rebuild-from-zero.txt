@@ -1,0 +1,24 @@
+# 1. terraform destroy of the tested platform
+Plan: 0 to add, 0 to change, 41 to destroy.
+Destroy complete! Resources: 41 destroyed.
+
+# 2. terraform apply from zero
+Plan: 41 to add, 0 to change, 0 to destroy.
+Apply complete! Resources: 41 added, 0 changed, 0 destroyed.
+
+# 3. terraform plan right after
+No changes. Your infrastructure matches the configuration.
+
+# 4. secrets created, image built and deployed by the cd workflow (run 48663826879)
+NAME                           STATUS   ROLES                  AGE     VERSION
+ip-10-110-1-10.ec2.internal    Ready    control-plane,master   4m27s   v1.31.4+k3s1
+ip-10-110-1-111.ec2.internal   Ready    <none>                 4m16s   v1.31.4+k3s1
+PASS  GET /healthz
+PASS  GET /readyz (database and storage)
+PASS  GET /api/items
+PASS  deployment app is rolled out
+PASS  statefulset mysql is ready
+PASS  statefulset clickhouse is ready
+PASS  a backup succeeded in the last 26 hours
+service is healthy
+
