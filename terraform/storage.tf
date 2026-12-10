@@ -32,46 +32,54 @@ locals {
   ]
 }
 
-resource "aws_s3_bucket" "this" {
+# The lab's policy denies s3:GetBucketObjectLockConfiguration, which the
+# aws_s3_bucket resource always reads, so the buckets are made by CloudFormation.
+resource "aws_cloudformation_stack" "buckets" {
+  name = "${local.prefix}-buckets"
+
+  template_body = jsonencode({
+    Resources = {
+      for key, name in local.buckets : "${title(key)}Bucket" => {
+        Type = "AWS::S3::Bucket"
+        Properties = merge(
+          {
+            BucketName = name
+            PublicAccessBlockConfiguration = {
+              BlockPublicAcls       = true
+              BlockPublicPolicy     = true
+              IgnorePublicAcls      = true
+              RestrictPublicBuckets = true
+            }
+            BucketEncryption = {
+              ServerSideEncryptionConfiguration = [
+                { ServerSideEncryptionByDefault = { SSEAlgorithm = "AES256" } }
+              ]
+            }
+          },
+          # Backups older than backup_retention_days are deleted automatically.
+          key == "backups" ? {
+            LifecycleConfiguration = {
+              Rules = [{ Id = "expire-backups", Status = "Enabled", ExpirationInDays = var.backup_retention_days }]
+            }
+          } : {}
+        )
+      }
+    }
+  })
+}
+
+# CloudFormation cannot delete a bucket with objects, so empty them first.
+resource "terraform_data" "empty_buckets" {
   for_each = local.buckets
 
-  bucket        = each.value
-  force_destroy = true
-}
+  input = each.value
 
-resource "aws_s3_bucket_public_access_block" "this" {
-  for_each = aws_s3_bucket.this
-
-  bucket                  = each.value.id
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-}
-
-resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
-  for_each = aws_s3_bucket.this
-
-  bucket = each.value.id
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
+  provisioner "local-exec" {
+    when    = destroy
+    command = "aws s3 rm s3://${self.input} --recursive"
   }
-}
 
-# Backups older than backup_retention_days are deleted automatically.
-resource "aws_s3_bucket_lifecycle_configuration" "backups" {
-  bucket = aws_s3_bucket.this["backups"].id
-
-  rule {
-    id     = "expire-backups"
-    status = "Enabled"
-    filter {}
-    expiration {
-      days = var.backup_retention_days
-    }
-  }
+  depends_on = [aws_cloudformation_stack.buckets]
 }
 
 resource "aws_secretsmanager_secret" "this" {

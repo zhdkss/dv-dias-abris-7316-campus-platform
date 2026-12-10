@@ -28,7 +28,7 @@ output "registry" {
 }
 
 output "buckets" {
-  value = { for k, b in aws_s3_bucket.this : k => b.bucket }
+  value = local.buckets
 }
 
 output "secret_names" {

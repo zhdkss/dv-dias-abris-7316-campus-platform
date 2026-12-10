@@ -1,0 +1,27 @@
+agent_instance_id = "i-048051864d960a329"
+buckets = {
+  "backups" = "dv-dias-abris-7316-backups-463119698991"
+  "files" = "dv-dias-abris-7316-files-463119698991"
+}
+registry = "463119698991.dkr.ecr.us-east-1.amazonaws.com/dv-dias-abris-7316-campus-app"
+secret_names = [
+  "dv-dias-abris-7316-clickhouse-admin-password",
+  "dv-dias-abris-7316-clickhouse-analyst-password",
+  "dv-dias-abris-7316-clickhouse-analytics-password",
+  "dv-dias-abris-7316-grafana-admin-password",
+  "dv-dias-abris-7316-mysql-admin-password",
+  "dv-dias-abris-7316-mysql-app-ro-password",
+  "dv-dias-abris-7316-mysql-app-rw-password",
+  "dv-dias-abris-7316-mysql-root-password",
+  "dv-dias-abris-7316-secret-key",
+]
+server_instance_id = "i-0265acc22667a5eb6"
+subnets = {
+  "private" = "10.110.1.0/24"
+  "public" = [
+    "10.110.0.0/24",
+    "10.110.2.0/24",
+  ]
+}
+url = "http://dv-dias-abris-7316-alb-1297560637.us-east-1.elb.amazonaws.com"
+vpc_cidr = "10.110.0.0/16"
