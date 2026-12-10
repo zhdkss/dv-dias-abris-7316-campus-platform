@@ -9,8 +9,7 @@ The assignment asks to run the databases with own roles, password policy and bac
 One StatefulSet each with a persistent disk, reachable only inside the cluster.
 
 ## Alternatives
-- Cloud SQL: easier operation and failover, but costs more and hides the policy
-  and backup work. It has no ClickHouse.
+- Managed database (RDS): not allowed by the assignment.
 - Databases on a separate VM: another machine to patch.
 
 ## Consequences

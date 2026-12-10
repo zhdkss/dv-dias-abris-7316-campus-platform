@@ -5,12 +5,11 @@
 | Student | DIAS ABRIS, S23067703, CSS4003-ENG-2 |
 | Repository | https://github.com/zhdkss/dv-dias-abris-7316-campus-platform |
 | Final commit / tag | TODO (`final`) |
-| Track | GCP |
+| Track | AWS (Academy Learner Lab) |
 | Demo video | TODO |
-| Live URL | TODO |
+| Live URL | http://dv-dias-abris-7316-alb-1297560637.us-east-1.elb.amazonaws.com (until teardown) |
 
-Lines marked **TODO (cloud)** need the real GCP deployment. Evidence marked
-"local" comes from a k3s cluster on a laptop and is not proof of the cloud setup.
+All evidence below is from the AWS deployment unless it says otherwise.
 
 ## 0. My variant
 
@@ -21,7 +20,7 @@ Lines marked **TODO (cloud)** need the real GCP deployment. Evidence marked
 | vpc_cidr | 10.110.0.0/16 | [variables.tf](../terraform/variables.tf) |
 | db_engine | mysql | [mysql-statefulset.yaml](../k8s/base/mysql-statefulset.yaml) |
 | clickhouse_required | yes | [clickhouse-statefulset.yaml](../k8s/base/clickhouse-statefulset.yaml) |
-| cluster | managed-k8s-if-credits | [gke.tf](../terraform/gke.tf) |
+| cluster | managed-k8s-if-credits | [cluster.tf](../terraform/cluster.tf): fallback k3s on 2 nodes |
 | logging_stack | cloud-logging-fluentbit | [k8s/logging](../k8s/logging) |
 | password_min_length | 16 | [roles.sh](../k8s/base/mysql/roles.sh), [CI check](../ci/check_password_policy.sh) |
 | password_require_symbol | no | same files |
@@ -32,51 +31,64 @@ Lines marked **TODO (cloud)** need the real GCP deployment. Evidence marked
 | backup_retention_days | 14 | [storage.tf](../terraform/storage.tf) |
 
 ## 1. Architecture
-Diagram: [README](../README.md#architecture). Users reach the app through the
-Google load balancer. The app, MySQL, ClickHouse and monitoring run in a private
-GKE cluster. Images are in Artifact Registry, secrets in Secret Manager, backups
-and attachments in Cloud Storage, logs in Cloud Logging. GitHub Actions deploys
-with a short-lived identity.
+Diagram: [README](../README.md#architecture). Users reach the app through a
+public load balancer. Two k3s nodes in a private subnet run the app, MySQL,
+ClickHouse and monitoring. Images are in ECR, secrets in Secrets Manager,
+backups and attachments in S3, logs in CloudWatch. GitHub Actions deploys through
+SSM.
 
 ## 2. Linux operations
 - Scripts: [backup.sh](../ops/backup.sh), [restore.sh](../ops/restore.sh), [healthcheck.sh](../ops/healthcheck.sh)
-- Schedule: [CronJob](../k8s/base/backup-cronjob.yaml). Recent runs: TODO (cloud)
-- VM bootstrap: there are no hand-built VMs; GKE nodes are configured by the node pool in [gke.tf](../terraform/gke.tf)
-- Evidence: TODO (cloud)
+- Schedule: [CronJob](../k8s/base/backup-cronjob.yaml), `14 1 * * *` UTC; a run: [backup.txt](evidence/aws/backup.txt)
+- VM bootstrap: [server.sh](../terraform/user_data/server.sh), [agent.sh](../terraform/user_data/agent.sh) (user data)
+- Evidence: [healthcheck.txt](evidence/aws/healthcheck.txt)
 
 ## 3. Git workflow
 - Branch protection on `main` with required checks: TODO (screenshot)
 - Pull requests: https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/pulls?q=is%3Apr+is%3Amerged
 - Releases: https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/releases, [CHANGELOG](../CHANGELOG.md)
-- gitleaks on full history: job `secret-scan` (fetch-depth 0) in https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/actions
+- gitleaks on full history: job `secret-scan` in https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/actions
 
 ## 4. Cloud and network
-- VPC and subnets: TODO (cloud) `terraform output`
-- Firewall: [network.tf](../terraform/network.tf) allows internal traffic and Google load balancer ranges. Table: TODO (cloud)
-- Database not public: TODO (cloud), try to connect from the laptop
-- No keys on VMs: TODO (cloud)
+- VPC 10.110.0.0/16 and subnets: [terraform-output.txt](evidence/terraform-output.txt)
+- Firewall rules:
+
+| Rule | Source | Port | Why |
+|---|---|---|---|
+| load balancer in | 0.0.0.0/0 | 80 | the public entry point |
+| load balancer out | to nodes | 80 | forward requests |
+| nodes in | load balancer group | 80 | ingress traffic |
+| nodes in | nodes group | all | cluster traffic |
+| nodes out | 0.0.0.0/0 | all | images and AWS APIs through NAT |
+
+  Output: [network.txt](evidence/aws/network.txt)
+- Database not public (attempt from the laptop): [db-not-public.txt](evidence/aws/db-not-public.txt)
+- No keys on VMs or pods; nodes use `LabRole`: [identity.txt](evidence/aws/identity.txt)
 
 ## 5. Docker and registry
-- [Dockerfile](../Dockerfile); size and user: [image.txt](evidence/image.txt) (463 MB, uid 10001)
-- Registry listing: TODO (cloud)
+- [Dockerfile](../Dockerfile); user uid 10001: [identity.txt](evidence/aws/identity.txt); compressed size about 110 MB: [registry.txt](evidence/aws/registry.txt)
+- Semver tag in the registry: TODO (appears after the tag release)
 
 ## 6. Orchestration
-- Manifests: [k8s](../k8s); nodes and resources: TODO (cloud)
-- Local results (rolling restart without failed requests, rollback, HPA 2 to 6): [k8s/README](../k8s/README.md). Repeat in the cloud: TODO
-- Node failure drill: TODO (cloud)
+- Nodes and resources: [cluster.txt](evidence/aws/cluster.txt); manifests: [k8s](../k8s)
+- Probes and limits: [deployment.yaml](../k8s/base/deployment.yaml)
+- HPA 2 to 6 at 50% CPU: [before](evidence/aws/hpa-before.txt), [after](evidence/aws/hpa-after.txt)
+- Node drain, 1661 requests all 200: [node-drain.txt](evidence/aws/node-drain.txt)
+- Rolling update, 1788 requests all 200: [rolling-update.txt](evidence/aws/rolling-update.txt)
+- Rollback, 891 requests all 200: [rollback.txt](evidence/aws/rollback.txt)
 
 ## 7. Database
-- MySQL 8.4 in the cluster. Roles and policy: [roles.sh](../k8s/base/mysql/roles.sh)
-- Proof of grants and rejected weak passwords (local): [mysql-check-local.txt](evidence/mysql-check-local.txt)
+- MySQL 8.4 self-hosted in the cluster; roles and policy: [roles.sh](../k8s/base/mysql/roles.sh)
+- Grants and rejected weak passwords: [mysql-check.txt](evidence/aws/mysql-check.txt)
 - Password API: job `password-policy` in CI
-- Backups in object storage and 14-day retention: TODO (cloud)
-- Restore test (local): three games added, table dropped, API 500, restored, three rows back ([k8s/README](../k8s/README.md)). Repeat from the bucket: TODO
-- ClickHouse (local): [clickhouse-check-local.txt](evidence/clickhouse-check-local.txt)
+- Backups in S3: [backup.txt](evidence/aws/backup.txt); 14-day lifecycle: [lifecycle.txt](evidence/aws/lifecycle.txt)
+- Restore test from S3: [restore.txt](evidence/aws/restore.txt)
+- ClickHouse: [clickhouse-check.txt](evidence/aws/clickhouse-check.txt)
 
 ## 8. Secrets
-- [docs/secrets.md](secrets.md): Secret Manager, copied to Kubernetes Secrets, mounted as files
-- Rotation tested locally with a stand-in for gcloud. Real run: TODO (cloud)
-- Nothing in git or images: `secret-scan` and `image-scan` jobs; image history: TODO
+- AWS Secrets Manager, copied to Kubernetes Secrets, mounted as files: [docs/secrets.md](secrets.md)
+- Rotation: [secrets.txt](evidence/aws/secrets.txt)
+- Nothing in git or images: `secret-scan` and `image-scan` jobs
 
 ## 9. Security checks
 
@@ -92,38 +104,42 @@ with a short-lived identity.
 - Exceptions with reasons: [.trivyignore.yaml](../.trivyignore.yaml), [trivy-secret.yaml](../trivy-secret.yaml)
 
 ## 10. Monitoring
-- [docs/monitoring.md](monitoring.md), [dashboard](../k8s/monitoring/files/red-dashboard.json)
-- Alert fired on purpose (local): [alert-fired-local.json](evidence/alert-fired-local.json)
-- Screenshots of targets, dashboard, alert: TODO (cloud)
+- Targets up and alert fired on purpose: [alert.txt](evidence/aws/alert.txt)
+- [Dashboard JSON](../k8s/monitoring/files/red-dashboard.json); screenshot: TODO
+- Rules: [alerts.yml](../k8s/monitoring/files/alerts.yml) (5xx > 5%, p95 > 400 ms, database down, app down)
+- Drill description: [monitoring.md](monitoring.md)
 
 ## 11. Logging
-- Fluent Bit to Cloud Logging, 30 days: [docs/logging.md](logging.md)
-- Trace (local): [log-trace-local.json](evidence/log-trace-local.json). Cloud query: TODO
+- Fluent Bit to CloudWatch Logs, 30 days: [logging.md](logging.md)
+- One request traced by `request_id`: [logs.txt](evidence/aws/logs.txt)
 
 ## 12. CI/CD
 - [ci.yml](../.github/workflows/ci.yml), [cd.yml](../.github/workflows/cd.yml)
-- main deploy run, tag release with approval, rollback proof: TODO (cloud)
-- Cloud auth: Workload Identity Federation ([github.tf](../terraform/github.tf))
+- main deploy run, tag release run with approval: TODO
+- Rollback: `kubectl -n campus rollout undo deployment/app` ([rollback.txt](evidence/aws/rollback.txt)) or the `cd` workflow with an older tag
+- Cloud auth from CI: short-lived Learner Lab credentials, a known limitation ([ADR 0004](adr/0004-deploy-through-ssm.md))
 
 ## 13. Infrastructure as code
 - [terraform](../terraform); state is local and ignored by git
-- Clean plan, destroy and apply from zero: TODO (cloud)
+- Clean plan after apply: [terraform-plan-clean.txt](evidence/terraform-plan-clean.txt)
+- Destroy and apply from zero: TODO
 
 ## 14. Decisions
 
 | # | Decision | Alternatives | Why |
 |---|---|---|---|
-| [0001](adr/0001-gcp-managed-kubernetes.md) | zonal GKE | EKS in Learner Lab, k3s on VMs | trial credit, managed nodes |
-| [0002](adr/0002-self-hosted-databases.md) | databases in the cluster | Cloud SQL, separate VM | own roles and backups, cost |
+| [0001](adr/0001-aws-learner-lab-k3s.md) | k3s on EC2 in Learner Lab | GKE, EKS, rented server | budget, allowed track |
+| [0002](adr/0002-self-hosted-databases.md) | databases in the cluster | managed, separate VM | required self-hosted, fewer VMs |
 | [0003](adr/0003-secret-sync.md) | sync script | External Secrets, CSI driver | fewer parts |
-| [0004](adr/0004-ci-identity-and-api-access.md) | OIDC and DNS endpoint | key in GitHub, open API, own runner | no long-lived keys |
+| [0004](adr/0004-deploy-through-ssm.md) | deploy through SSM | self-hosted runner, SSH | no open ports |
 
 ## 15. Cost and teardown
 - Estimate: [README](../README.md#cost-estimate); Pricing Calculator link: TODO
-- terraform destroy output: TODO (cloud)
+- terraform destroy output: TODO
 
 ## 16. Reflection
-TODO: write in your own words. Facts from the project to draw on: the template
-returned 500 on every request because of an unpinned dependency; pods stayed
-Ready while every query failed; no database replication and no alert
-notifications yet.
+TODO: write in your own words. Facts to draw on: the template returned 500 on
+every request because of an unpinned dependency; the Learner Lab denies one S3
+read call, so buckets are made through CloudFormation; the Ingress was first
+created in the wrong namespace; `/metrics` failed together with the database
+table and hid the errors from monitoring.

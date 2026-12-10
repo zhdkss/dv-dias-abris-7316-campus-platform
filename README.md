@@ -12,7 +12,7 @@
 | vpc_cidr | `10.110.0.0/16` | Terraform network |
 | db_engine | mysql | self-hosted MySQL |
 | clickhouse_required | yes | analytics events |
-| cluster | managed-k8s-if-credits | GKE with at least 2 nodes |
+| cluster | managed-k8s-if-credits | fallback: k3s on two EC2 nodes |
 | logging_stack | cloud-logging-fluentbit | Fluent Bit to Cloud Logging |
 | password_min_length | 16 | `PASSWORD_MIN_LENGTH`, MySQL, CI check |
 | password_require_symbol | no | `PASSWORD_REQUIRE_SYMBOL=false`, MySQL, CI check |
@@ -30,46 +30,55 @@ The cloud rows take effect when Terraform is applied.
 
 ```mermaid
 flowchart LR
-  user([Users]) -->|HTTP, public| lb[Google load balancer]
-  gh[GitHub Actions] -->|OIDC| reg[(Artifact Registry)]
-  gh -->|deploy| gke
-  subgraph vpc["VPC 10.110.0.0/16, private nodes"]
-    subgraph gke[GKE]
-      app[App pods, HPA] --> mysql[(MySQL)]
-      app --> ch[(ClickHouse)]
-      cron[Backup CronJob] --> mysql
-      prom[Prometheus + Grafana] -.scrapes.-> app
-      fb[Fluent Bit]
+  user([Users]) -->|HTTP 80, public| alb[Application load balancer]
+  gh[GitHub Actions] -->|push| ecr[(ECR)]
+  gh -->|SSM| server
+  subgraph vpc["VPC 10.110.0.0/16"]
+    subgraph pub[Public subnets]
+      alb
+      nat[NAT gateway]
     end
-    nat[Cloud NAT]
+    subgraph priv["Private subnet, no public IPs"]
+      subgraph server[k3s server node]
+        mysql[(MySQL)]
+        ch[(ClickHouse)]
+        app1[App pods]
+      end
+      subgraph agent[k3s agent node]
+        app2[App pods]
+        prom[Prometheus + Grafana]
+      end
+    end
   end
-  lb --> app
-  reg -.images.-> gke
-  sm[(Secret Manager)] -.sync.-> gke
-  cron --> bucket[(Backup bucket, 14 days)]
-  app --> files[(Files bucket)]
-  fb --> logs[(Cloud Logging, 30 days)]
+  alb --> app1 & app2
+  app1 & app2 --> mysql & ch
+  ecr -.images.-> priv
+  sm[(Secrets Manager)] -.sync.-> server
+  server -->|backups, 14 days| s3[(S3)]
+  priv -->|Fluent Bit| cw[(CloudWatch Logs, 30 days)]
 ```
 
-Only the load balancer is public. Databases, Prometheus and Grafana are
-reachable only inside the cluster.
-
-**Status:** the Kubernetes parts are tested on a local k3s. Terraform is
-validated but has not been applied to a GCP project yet.
+Only the load balancer is public. There is no SSH; administration goes through
+SSM. The cluster is k3s on two EC2 instances in an AWS Academy Learner Lab (the
+variant's fallback for managed Kubernetes).
 
 ## Deploy from zero
 
-1. `cd terraform`, copy `terraform.tfvars.example` to `terraform.tfvars`, set
-   `project_id`, then `terraform init && terraform apply`.
-2. `gcloud container clusters get-credentials ...` (see `terraform output`).
-3. `ops/sync-secrets.sh --init <project>`
-4. Set the repository variables `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`,
-   `GCP_DEPLOY_SA`, then run the `cd` workflow by pushing to `main`.
-5. Replace `REPLACE_WITH_PROJECT_ID` locally and apply `k8s/monitoring` and
-   `k8s/logging/gke`.
+Start the lab and put its "AWS CLI" credentials into `~/.aws/credentials`.
 
-Teardown: delete the ingress first (`kubectl -n campus delete ingress app`), so
-the load balancer goes away, then `terraform destroy`. Check for leftover disks.
+1. `cd terraform && terraform init && terraform apply`
+2. Build and push the image to the ECR repository from `terraform output`
+   (or let the `cd` workflow do it).
+3. `ops/aws-run.sh 'bash ops/sync-secrets.sh --init'`
+4. `ops/aws-run.sh 'bash ops/deploy.sh <image tag>'`
+5. Open `terraform output url`.
+
+| Task | Command |
+|---|---|
+| Roll back | `ops/aws-run.sh 'kubectl -n campus rollout undo deployment/app'` |
+| Grafana / Prometheus | `ops/tunnel.sh grafana` or `ops/tunnel.sh prometheus` |
+| Health check | `ops/aws-run.sh 'bash ops/healthcheck.sh --cluster http://127.0.0.1'` |
+| Tear down | `cd terraform && terraform destroy` |
 
 ## Documentation
 
@@ -80,28 +89,36 @@ the load balancer goes away, then `terraform destroy`. Check for leftover disks.
 
 ## Troubleshooting
 
+When the app is down, start here (through `ops/aws-run.sh '...'`):
+`kubectl get nodes`, `kubectl -n campus get pods`,
+`kubectl -n campus logs deploy/app`, `curl -i http://127.0.0.1/readyz`.
+
 | Symptom | Cause | Fix |
 |---|---|---|
 | Every request returns 500 right after install | unpinned `opentelemetry-api` 1.46 | keep the pin in `requirements.txt` |
-| App pod stays in `Init` | MySQL or ClickHouse not ready | `kubectl -n campus get pods`, then logs of the database pod |
-| `/readyz` is 200 but API calls return 500 | database grants changed | `kubectl -n campus exec mysql-0 -- /config/roles.sh` |
-| `analytics: false` | ClickHouse was down when the app started | `kubectl -n campus rollout restart deployment/app` |
-| Backup job fails | wrong secret or bucket rights | `kubectl -n campus logs job/<name> --all-containers` |
+| App pod in `ImagePullBackOff` | image tag not pushed, or ECR token expired | push the image; `systemctl start ecr-pull-secret` |
+| Load balancer answers `404 page not found` | no Ingress in namespace `campus` | `kubectl get ingress -A` |
+| App pod stays in `Init` | MySQL or ClickHouse not ready | check the database pods and their logs |
+| `/readyz` is 200 but API calls return 500 | table or grants broken | check app logs; `kubectl -n campus exec mysql-0 -- /config/roles.sh` |
+| `analytics: false` | ClickHouse was down when the app started | restart the app deployment |
+| `ExpiredToken` | the lab session ended | start the lab, paste new credentials |
 | Git Bash turns `/config/...` into `C:/Program Files/...` | MSYS path conversion | prefix with `MSYS_NO_PATHCONV=1` |
 
 ## Cost estimate
 
-Rough monthly figures for europe-west3 from memory of list prices; **check them
-in the Google Cloud Pricing Calculator** before relying on them.
+Rough monthly figures for us-east-1 from list prices; confirm in the AWS Pricing
+Calculator.
 
 | Item | USD per month |
 |---|---|
-| 2 x e2-standard-2 nodes | about 125 |
-| Load balancer | about 20 |
-| Cloud NAT | about 35 |
-| Disks, buckets, registry, logs | about 15 |
-| One zonal cluster management fee | covered by the free tier |
-| **Total** | **about 195 (6-7 per day)** |
+| 2 x t3.large | about 120 |
+| NAT gateway | about 33 |
+| Application load balancer | about 18 |
+| Disks, S3, ECR, secrets, logs | about 15 |
+| **Total** | **about 185 (6 per day)** |
+
+The lab stops the instances when a session ends, but the NAT gateway and the
+load balancer keep costing, so destroy the platform when it is not needed.
 
 ---
 

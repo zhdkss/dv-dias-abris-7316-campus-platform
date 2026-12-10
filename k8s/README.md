@@ -5,7 +5,7 @@ Kustomize, plain YAML. `base/` is the app; the overlays adapt it.
 | Path | What it is |
 |---|---|
 | `base/` | namespace `campus`, ServiceAccount, ConfigMap, Deployment (2 replicas), Service, HorizontalPodAutoscaler (CPU 50%), PodDisruptionBudget |
-| `overlays/gke/` | the real platform: image from Artifact Registry, Workload Identity annotation, Google load balancer Ingress |
+| `overlays/aws/` | the real platform: image from ECR, attachments and backups in S3, databases pinned to the server node, two Traefik replicas |
 | `overlays/local/` | a laptop cluster for trying the manifests: SQLite per pod, local storage, Traefik Ingress |
 
 ## What the Deployment guarantees
@@ -24,11 +24,11 @@ Kustomize, plain YAML. `base/` is the app; the overlays adapt it.
 bash ops/local-secrets.sh
 kubectl apply -k k8s/overlays/local
 
-# GKE (replace the project ID and the image tag first)
-kubectl apply -k k8s/overlays/gke
+# AWS (ops/deploy.sh fills in registry, account and tag)
+ops/aws-run.sh 'bash ops/deploy.sh <image tag>'
 ```
 
-The Secret is created outside git: `ops/local-secrets.sh` for tests, `ops/sync-secrets.sh` from Secret Manager in the cloud (docs/secrets.md).
+The Secret is created outside git: `ops/local-secrets.sh` for tests, `ops/sync-secrets.sh` from AWS Secrets Manager in the cloud (docs/secrets.md).
 
 ## Roll back
 
@@ -106,27 +106,16 @@ Checked on a local k3s: after creating, updating and deleting a game through the
 
 The CronJob `mysql-backup` runs at `14 1 * * *` UTC. It dumps `campus` as
 `app_ro` (read only) and uploads `campus-<UTC time>.sql.gz` to
-`gs://dv-dias-abris-7316-backups/mysql/`. The pod uses the Kubernetes service
-account `backup`, which may reach only that bucket (no key file). The bucket
-deletes objects after 14 days.
+`s3://dv-dias-abris-7316-backups-<account>/mysql/` using the instance role. The
+bucket deletes objects after 14 days.
 
-| Task | Command |
+| Task | Command (on the server, via `ops/aws-run.sh`) |
 |---|---|
-| Run the backup now | `ops/backup.sh run` |
-| Dump to a local file | `ops/backup.sh local campus.sql.gz` |
-| List cloud backups | `ops/restore.sh --list gs://dv-dias-abris-7316-backups/mysql/` |
-| Restore | `ops/restore.sh --yes <file or gs:// object>` |
-| Check the service | `ops/healthcheck.sh --cluster http://<ingress address>` |
+| Run the backup now | `bash ops/backup.sh run` |
+| List backups | `bash ops/restore.sh --list s3://dv-dias-abris-7316-backups-<account>/mysql/` |
+| Restore | `bash ops/restore.sh --yes <s3 object or file>` |
+| Check the service | `bash ops/healthcheck.sh --cluster http://127.0.0.1` |
 
 `restore.sh` checks that the file is complete before it touches the database.
-
-### Checked on a local k3s
-
-The local overlay keeps the backups on a volume instead of a bucket.
-
-- The backup job completed and stored the file.
-- Restore drill: three games added, table `items` dropped (the API answered
-  500), restored from a local dump, all three games back.
-- A broken file is refused; `healthcheck.sh` exits 1 when the service is down.
-
-Not checked yet: the upload to the bucket, which needs the GCP project.
+Results from AWS: [backup](../docs/evidence/aws/backup.txt),
+[restore drill](../docs/evidence/aws/restore.txt).
