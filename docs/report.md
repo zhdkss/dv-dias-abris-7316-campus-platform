@@ -141,8 +141,31 @@ SSM.
 - terraform destroy output: TODO
 
 ## 16. Reflection
-TODO: write in your own words. Facts to draw on: the template returned 500 on
-every request because of an unpinned dependency; the Learner Lab denies one S3
-read call, so buckets are made through CloudFormation; the Ingress was first
-created in the wrong namespace; `/metrics` failed together with the database
-table and hid the errors from monitoring.
+I built a platform on AWS. It runs on two servers and hosts the application and
+its data. It has MySQL and ClickHouse, log collection and monitoring. Backups go
+to S3. Updates are delivered through GitHub after a manual approval.
+
+Several things went wrong on the way. At first the application returned an error
+on every request, because the exact version of one of its dependencies was not
+pinned. I pinned it and the application worked.
+
+I first planned to use GCP, but it required a prepayment, so I moved to AWS
+Learner Lab. In this environment I could not create the storage buckets in the
+usual way, so I created them with CloudFormation.
+
+After the first deployment the site returned 404, because the routing rule for
+its address was created in the wrong namespace. I moved it and the site opened.
+I also found that the metrics page stopped working when the database failed, so
+the monitoring could not show the other errors. I fixed it so that a database
+failure does not hide the rest of the system.
+
+One more mistake was found by the first real delivery run: a typo in `cd.yml`.
+I fixed it and the delivery went through.
+
+If I started again, I would set up automatic checks of every change earlier,
+connect the cloud at the start of the project and keep the infrastructure state
+in remote storage. Then problems would be easier to find and fix.
+
+The project has limits. The Learner Lab credentials are temporary. If the cluster
+that runs the databases fails, both databases can stop at once. So this is a
+learning project, not a system built to run without interruptions.
