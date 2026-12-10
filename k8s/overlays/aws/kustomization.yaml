@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ../../base
   - ingress.yaml
+  - traefik.yaml
 patches:
   - path: patch-config.yaml
   - path: patch-app.yaml
