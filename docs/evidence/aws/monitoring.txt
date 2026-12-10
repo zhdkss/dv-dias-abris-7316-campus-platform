@@ -1,0 +1,27 @@
+$ queries to Prometheus and Grafana from the server (no login)
+--- Prometheus targets
+app http://10.42.1.31:8000/metrics up
+app http://10.42.1.32:8000/metrics up
+mysql http://mysqld-exporter.campus.svc.cluster.local:9104/metrics up
+node http://10.42.0.38:9100/metrics up
+node http://10.42.1.26:9100/metrics up
+--- Prometheus alert rules
+HighErrorRate inactive ok
+HighLatencyP95 inactive ok
+DatabaseDown inactive ok
+AppDown inactive ok
+--- Grafana health
+{
+  "database": "ok",
+  "version": "11.4.0",
+  "commit": "b58701869e1a11b696010a6f28bd96b68a2cf0d0"
+}
+--- Grafana provisioning (pod log)
+msg="Config overridden from Environment variable" var="GF_PATHS_PROVISIONING=/etc/grafana/provisioning"
+msg="Config overridden from command line" arg="default.paths.provisioning=/etc/grafana/provisioning"
+msg="Path Provisioning" path=/etc/grafana/provisioning
+msg="finished to provision alerting"
+msg="finished to provision dashboards"
+msg="starting to provision alerting"
+msg="starting to provision dashboards"
+

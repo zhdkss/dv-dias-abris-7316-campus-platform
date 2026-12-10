@@ -44,7 +44,7 @@ SSM.
 - Evidence: [healthcheck.txt](evidence/aws/healthcheck.txt)
 
 ## 3. Git workflow
-- Branch protection on `main` with required checks: TODO (screenshot)
+- Branch protection on `main`: pull request required, six required checks (`test`, `secret-scan`, `dependency-audit`, `image-scan`, `iac-scan`, `password-policy`), branch must be up to date, no bypass for administrators, no force pushes, no deletion. Screenshot: TODO (add to the PDF)
 - Pull requests: https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/pulls?q=is%3Apr+is%3Amerged
 - Releases: https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/releases, [CHANGELOG](../CHANGELOG.md)
 - gitleaks on full history: job `secret-scan` in https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/actions
@@ -67,7 +67,7 @@ SSM.
 
 ## 5. Docker and registry
 - [Dockerfile](../Dockerfile); user uid 10001: [identity.txt](evidence/aws/identity.txt); compressed size about 110 MB: [registry.txt](evidence/aws/registry.txt)
-- Semver tag in the registry: TODO (appears after the tag release)
+- Semver tag `0.3.0` next to the commit tags: [registry-tags.txt](evidence/aws/registry-tags.txt)
 
 ## 6. Orchestration
 - Nodes and resources: [cluster.txt](evidence/aws/cluster.txt); manifests: [k8s](../k8s)
@@ -105,6 +105,7 @@ SSM.
 
 ## 10. Monitoring
 - Targets up and alert fired on purpose: [alert.txt](evidence/aws/alert.txt)
+- Targets, rules and Grafana status from the cluster: [monitoring.txt](evidence/aws/monitoring.txt)
 - [Dashboard JSON](../k8s/monitoring/files/red-dashboard.json); screenshot: TODO
 - Rules: [alerts.yml](../k8s/monitoring/files/alerts.yml) (5xx > 5%, p95 > 400 ms, database down, app down)
 - Drill description: [monitoring.md](monitoring.md)
@@ -115,7 +116,9 @@ SSM.
 
 ## 12. CI/CD
 - [ci.yml](../.github/workflows/ci.yml), [cd.yml](../.github/workflows/cd.yml)
-- main deploy run, tag release run with approval: TODO
+- main deploy run: https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/actions/runs/48651074790
+- tag `v0.3.0` run, deploy to `prod` after manual approval: https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/actions/runs/48651420316
+- The first main deploy failed on a broken line break in the build command and was fixed in PR 28
 - Rollback: `kubectl -n campus rollout undo deployment/app` ([rollback.txt](evidence/aws/rollback.txt)) or the `cd` workflow with an older tag
 - Cloud auth from CI: short-lived Learner Lab credentials, a known limitation ([ADR 0004](adr/0004-deploy-through-ssm.md))
 
