@@ -13,3 +13,8 @@ misconfigurations:
     statement: >-
       Accepted. node-exporter measures the node, so it must read the host's
       /proc and /sys. Both are mounted read-only, as a non-root user.
+  - id: AVD-KSV-0121
+    paths:
+      - k8s/logging/base/daemonset.yaml
+    statement: >-
+      Accepted. The log shipper reads the node's /var/log, mounted read-only.

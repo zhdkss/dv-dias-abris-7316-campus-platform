@@ -1,0 +1,10 @@
+== privileges
+PASS  analyst can SELECT
+PASS  analyst cannot INSERT -> ACCESS_DENIED
+PASS  analytics can INSERT
+PASS  analytics cannot DROP TABLE -> ACCESS_DENIED
+== events written by the app (query for the dashboard panel)
+   ┌────────────────hour─┬─action─┬─events─┐
+1. │ 2026-12-08 19:00:00 │ probe  │      1 │
+   └─────────────────────┴────────┴────────┘
+all ClickHouse checks passed

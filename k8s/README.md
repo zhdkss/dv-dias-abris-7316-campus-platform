@@ -28,7 +28,7 @@ kubectl apply -k k8s/overlays/local
 kubectl apply -k k8s/overlays/gke
 ```
 
-The Secret is created outside git: `ops/local-secrets.sh` for tests, External Secrets Operator from Secret Manager in the cloud.
+The Secret is created outside git: `ops/local-secrets.sh` for tests, `ops/sync-secrets.sh` from Secret Manager in the cloud (docs/secrets.md).
 
 ## Roll back
 

@@ -21,7 +21,6 @@ locals {
   ksa = {
     app        = "campus/app"
     backup     = "campus/backup"
-    eso        = "external-secrets/external-secrets"
     fluent_bit = "logging/fluent-bit"
   }
 
@@ -33,7 +32,9 @@ locals {
     "mysql-admin-password",
     "mysql-app-rw-password",
     "mysql-app-ro-password",
-    "clickhouse-password",
+    "clickhouse-admin-password",
+    "clickhouse-analytics-password",
+    "clickhouse-analyst-password",
     "grafana-admin-password",
   ]
 }
@@ -49,6 +50,7 @@ resource "google_project_service" "apis" {
     "storage.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
+    "sts.googleapis.com",
   ])
 
   service            = each.value

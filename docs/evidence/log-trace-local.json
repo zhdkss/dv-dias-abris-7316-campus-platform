@@ -1,0 +1,30 @@
+{
+    "date": 1796759680.534159,
+    "time": "2026-12-08T19:54:40.53415897Z",
+    "stream": "stdout",
+    "_p": "F",
+    "ts": "2026-12-08T19:54:40.533+00:00",
+    "level": "INFO",
+    "logger": "campus",
+    "msg": "request",
+    "request_id": "trace-7316-demo",
+    "method": "GET",
+    "path": "/api/items",
+    "status": 200,
+    "duration_ms": 65.2,
+    "kubernetes": {
+        "pod_name": "app-646bdbc6f6-76zrz",
+        "namespace_name": "campus",
+        "pod_id": "1d964b45-e035-4b1b-b825-793e74a20822",
+        "labels": {
+            "app.kubernetes.io/name": "campus-app",
+            "pod-template-hash": "646bdbc6f6"
+        },
+        "host": "f9b2a79253bd",
+        "pod_ip": "10.42.0.10",
+        "container_name": "app",
+        "docker_id": "ae7dd785cc1b72e6162c93e7ffc83e43eb3f99d20d12c231633b779c253f7d72",
+        "container_hash": "sha256:9aec04e2d1db14c41595c4bce0fef841fa270e3392bb3d7bea5d516a0531afdb",
+        "container_image": "docker.io/library/campus-app:ci"
+    }
+}

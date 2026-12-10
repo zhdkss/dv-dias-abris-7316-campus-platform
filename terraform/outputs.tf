@@ -47,3 +47,13 @@ output "workload_service_accounts" {
   description = "Google service account of each Kubernetes service account (annotate the KSA with it)"
   value       = { for k, sa in google_service_account.workload : local.ksa[k] => sa.email }
 }
+
+output "github_wif_provider" {
+  description = "Set as the GitHub repository variable GCP_WIF_PROVIDER"
+  value       = google_iam_workload_identity_pool_provider.github.name
+}
+
+output "github_deploy_service_account" {
+  description = "Set as the GitHub repository variable GCP_DEPLOY_SA"
+  value       = google_service_account.ci.email
+}

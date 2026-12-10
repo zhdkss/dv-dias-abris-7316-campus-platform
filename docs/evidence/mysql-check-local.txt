@@ -1,0 +1,15 @@
+== privileges
+PASS  app_ro can SELECT
+PASS  app_ro cannot INSERT -> ERROR 1142 (42000) at line 1: INSERT command denied to user 'app_ro'@'localhost' for table 'items'
+PASS  app_ro cannot DELETE -> ERROR 1142 (42000) at line 1: DELETE command denied to user 'app_ro'@'localhost' for table 'items'
+PASS  app_rw can INSERT
+PASS  app_rw can DELETE
+PASS  app_rw cannot DROP TABLE -> ERROR 1142 (42000) at line 1: DROP command denied to user 'app_rw'@'localhost' for table 'items'
+PASS  app_rw cannot ALTER TABLE -> ERROR 1142 (42000) at line 1: ALTER command denied to user 'app_rw'@'localhost' for table 'items'
+PASS  admin can ALTER TABLE
+== password policy (variant: minimum 16, symbol not required)
+PASS  15 characters -> rejected
+PASS  16 characters, no symbol -> ok
+PASS  16 characters, no digit -> rejected
+PASS  16 characters, no uppercase -> rejected
+all database checks passed
