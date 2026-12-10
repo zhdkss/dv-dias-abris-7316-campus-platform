@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 - 2026-12-09
+## 0.3.0 - 2026-12-10
 
 ### Added
 - ClickHouse for analytics events
@@ -8,6 +8,13 @@
 - Prometheus, Grafana RED dashboard and alerts
 - Fluent Bit logging, secret sync and password rotation
 - Delivery workflow
+
+### Changed
+- The platform runs on AWS (k3s on two EC2 nodes) instead of the planned GCP
+
+### Fixed
+- Ingress was created outside the `campus` namespace
+- `/metrics` failed together with a broken table and hid the errors
 
 ## 0.2.0 - 2026-12-06
 
