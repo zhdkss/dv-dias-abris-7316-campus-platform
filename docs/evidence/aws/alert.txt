@@ -1,0 +1,31 @@
+$ Prometheus targets and alerts before
+app http://10.42.1.22:8000/metrics up
+app http://10.42.1.21:8000/metrics up
+mysql http://mysqld-exporter.campus.svc.cluster.local:9104/metrics up
+node http://10.42.1.7:9100/metrics up
+node http://10.42.0.11:9100/metrics up
+--- alerts
+[]
+
+$ RENAME TABLE items TO items_off   (break the app on purpose)
+Thu Dec 10 04:47:59 UTC 2026
+API: 500
+
+$ load while broken
+url: http://dv-dias-abris-7316-alb-1297560637.us-east-1.elb.amazonaws.com/api/items
+seconds: 280 workers: 3 requests: 1830
+status codes: {500: 1830}
+$ alerts
+Thu Dec 10 04:53:12 UTC 2026
+app http://10.42.1.22:8000/metrics down
+app http://10.42.1.21:8000/metrics down
+mysql http://mysqld-exporter.campus.svc.cluster.local:9104/metrics up
+node http://10.42.1.7:9100/metrics up
+node http://10.42.0.11:9100/metrics up
+--- alerts
+[('AppDown', 'firing', None)]
+
+$ repair: RENAME TABLE items_off TO items
+Thu Dec 10 04:53:49 UTC 2026
+API: 200
+
