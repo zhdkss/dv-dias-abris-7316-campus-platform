@@ -3,6 +3,8 @@
 > Final project for CSS4003 DevOps 2 by **DIAS ABRIS** (S23067703), stream CSS4003-ENG-2.
 > A small web service that tracks board games (the API calls them items: title, description, number of players) and the platform around it.
 
+**Demo video:** [Google Drive](https://drive.google.com/drive/folders/14ln9zpp-KZCqTqt37zlUZ2b4rk1C92bh?usp=sharing)
+
 ## My variant
 
 | Field | Value | Where it is applied |

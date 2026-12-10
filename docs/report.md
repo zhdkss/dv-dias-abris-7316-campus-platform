@@ -6,7 +6,7 @@
 | Repository | https://github.com/zhdkss/dv-dias-abris-7316-campus-platform |
 | Final commit / tag | TODO (`final`) |
 | Track | AWS (Academy Learner Lab) |
-| Demo video | TODO |
+| Demo video | https://drive.google.com/drive/folders/14ln9zpp-KZCqTqt37zlUZ2b4rk1C92bh?usp=sharing |
 | Live URL | http://dv-dias-abris-7316-alb-1297560637.us-east-1.elb.amazonaws.com (until teardown) |
 
 All evidence below is from the AWS deployment unless it says otherwise.
