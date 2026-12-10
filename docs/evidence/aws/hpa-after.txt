@@ -1,0 +1,21 @@
+$ kubectl -n campus get hpa app; kubectl -n campus get pods -l app.kubernetes.io/name=campus-app -o wide; kubectl -n campus describe hpa app | tail -6
+NAME   REFERENCE        TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+app    Deployment/app   cpu: 133%/50%   2         6         6          17m
+NAME                   READY   STATUS    RESTARTS   AGE     IP           NODE                          NOMINATED NODE   READINESS GATES
+app-57cccfd9d5-gtp7z   1/1     Running   0          6m36s   10.42.0.15   ip-10-110-1-10.ec2.internal   <none>           <none>
+app-57cccfd9d5-jhmkq   1/1     Running   0          33s     10.42.0.16   ip-10-110-1-10.ec2.internal   <none>           <none>
+app-57cccfd9d5-ss988   1/1     Running   0          33s     10.42.0.17   ip-10-110-1-10.ec2.internal   <none>           <none>
+app-57cccfd9d5-szz74   1/1     Running   0          33s     10.42.1.13   ip-10-110-1-47.ec2.internal   <none>           <none>
+app-57cccfd9d5-vnnb5   1/1     Running   0          6m53s   10.42.1.10   ip-10-110-1-47.ec2.internal   <none>           <none>
+app-57cccfd9d5-xm7wj   1/1     Running   0          33s     10.42.1.12   ip-10-110-1-47.ec2.internal   <none>           <none>
+Events:
+  Type     Reason                        Age                   From                       Message
+  ----     ------                        ----                  ----                       -------
+  Warning  FailedComputeMetricsReplicas  14m (x12 over 17m)    horizontal-pod-autoscaler  invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API
+  Warning  FailedGetResourceMetric       7m18s (x41 over 17m)  horizontal-pod-autoscaler  failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API
+  Normal   SuccessfulRescale             33s                   horizontal-pod-autoscaler  New size: 6; reason: cpu resource utilization (percentage of request) above target
+
+$ load from the laptop
+url: http://dv-dias-abris-7316-alb-1297560637.us-east-1.elb.amazonaws.com/api/items
+seconds: 90 workers: 20 requests: 3166
+status codes: {200: 3166}

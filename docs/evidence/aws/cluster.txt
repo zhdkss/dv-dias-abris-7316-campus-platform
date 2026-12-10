@@ -1,0 +1,38 @@
+$ kubectl get nodes -o wide; kubectl get deploy,svc,ingress,hpa,pvc -A
+NAME                          STATUS   ROLES                  AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                        KERNEL-VERSION                    CONTAINER-RUNTIME
+ip-10-110-1-10.ec2.internal   Ready    control-plane,master   19m   v1.31.4+k3s1   10.110.1.10   <none>        Amazon Linux 2023.12.20261209   6.18.65-133.194.amzn2023.x86_64   containerd://1.7.23-k3s2
+ip-10-110-1-47.ec2.internal   Ready    <none>                 18m   v1.31.4+k3s1   10.110.1.47   <none>        Amazon Linux 2023.12.20261209   6.18.65-133.194.amzn2023.x86_64   containerd://1.7.23-k3s2
+NAMESPACE     NAME                                     READY   UP-TO-DATE   AVAILABLE   AGE
+campus        deployment.apps/app                      2/2     2            2           12m
+campus        deployment.apps/mysqld-exporter          1/1     1            1           12m
+kube-system   deployment.apps/coredns                  1/1     1            1           19m
+kube-system   deployment.apps/local-path-provisioner   1/1     1            1           19m
+kube-system   deployment.apps/metrics-server           1/1     1            1           19m
+kube-system   deployment.apps/traefik                  1/1     1            1           18m
+monitoring    deployment.apps/grafana                  1/1     1            1           12m
+monitoring    deployment.apps/prometheus               1/1     1            1           12m
+
+NAMESPACE     NAME                      TYPE           CLUSTER-IP      EXTERNAL-IP               PORT(S)                      AGE
+campus        service/app               ClusterIP      10.43.90.134    <none>                    80/TCP                       12m
+campus        service/app-metrics       ClusterIP      None            <none>                    8000/TCP                     12m
+campus        service/clickhouse        ClusterIP      None            <none>                    8123/TCP                     12m
+campus        service/mysql             ClusterIP      None            <none>                    3306/TCP                     12m
+campus        service/mysqld-exporter   ClusterIP      10.43.180.253   <none>                    9104/TCP                     12m
+default       service/kubernetes        ClusterIP      10.43.0.1       <none>                    443/TCP                      19m
+kube-system   service/kube-dns          ClusterIP      10.43.0.10      <none>                    53/UDP,53/TCP,9153/TCP       19m
+kube-system   service/metrics-server    ClusterIP      10.43.17.63     <none>                    443/TCP                      19m
+kube-system   service/traefik           LoadBalancer   10.43.94.27     10.110.1.10,10.110.1.47   80:31418/TCP,443:30625/TCP   18m
+monitoring    service/grafana           ClusterIP      10.43.60.28     <none>                    3000/TCP                     12m
+monitoring    service/node-exporter     ClusterIP      None            <none>                    9100/TCP                     12m
+monitoring    service/prometheus        ClusterIP      10.43.209.34    <none>                    9090/TCP                     12m
+
+NAMESPACE   NAME                            CLASS     HOSTS   ADDRESS                   PORTS   AGE
+campus      ingress.networking.k8s.io/app   traefik   *       10.110.1.10,10.110.1.47   80      30s
+
+NAMESPACE   NAME                                      REFERENCE        TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+campus      horizontalpodautoscaler.autoscaling/app   Deployment/app   cpu: 3%/50%   2         6         2          12m
+
+NAMESPACE   NAME                                      STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+campus      persistentvolumeclaim/data-clickhouse-0   Bound    pvc-9b3d77e3-98ad-4cab-81a4-d4cd593ea8b9   5Gi        RWO            local-path     <unset>                 12m
+campus      persistentvolumeclaim/data-mysql-0        Bound    pvc-d7e24d3f-a3d7-4cd1-bd0c-718845dc4f64   5Gi        RWO            local-path     <unset>                 12m
+

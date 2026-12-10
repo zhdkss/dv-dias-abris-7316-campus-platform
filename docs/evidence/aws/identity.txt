@@ -1,0 +1,7 @@
+$ aws sts get-caller-identity --query Arn --output text; ls /root/.aws 2>&1; env | grep -c AWS_SECRET || true; kubectl -n campus exec deploy/app -c app -- sh -c "env | grep AWS_ || true; id"
+arn:aws:sts::463119698991:assumed-role/LabRole/i-0265acc22667a5eb6
+cli
+0
+AWS_DEFAULT_REGION=us-east-1
+uid=10001(app) gid=10001(app) groups=10001(app)
+

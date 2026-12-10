@@ -1,0 +1,16 @@
+$ aws s3api get-bucket-lifecycle-configuration
+{
+    "TransitionDefaultMinimumObjectSize": "all_storage_classes_128K",
+    "Rules": [
+        {
+            "Expiration": {
+                "Days": 14
+            },
+            "ID": "expire-backups",
+            "Filter": {
+                "Prefix": ""
+            },
+            "Status": "Enabled"
+        }
+    ]
+}

@@ -1,0 +1,7 @@
+$ curl -v telnet://dv-dias-abris-7316-alb-1297560637.us-east-1.elb.amazonaws.com:3306 (from the laptop)
+exit code 28 (28 = timed out)
+$ curl -v telnet://dv-dias-abris-7316-alb-1297560637.us-east-1.elb.amazonaws.com:8123 (from the laptop)
+exit code 28 (28 = timed out)
+$ aws ec2 describe-instances (public IPs of the nodes)
+dv-dias-abris-7316-server	10.110.1.10	None
+dv-dias-abris-7316-agent	10.110.1.47	None

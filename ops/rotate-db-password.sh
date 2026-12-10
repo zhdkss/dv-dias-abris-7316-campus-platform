@@ -33,7 +33,7 @@ printf '%s' "$new" >"$tmp"
 aws secretsmanager put-secret-value --secret-id "$PREFIX-mysql-app-rw-password" \
   --secret-string "file://$tmp" >/dev/null
 echo "new version added to Secrets Manager"
-"$here/sync-secrets.sh"
+bash "$here/sync-secrets.sh"
 
 # The kubelet refreshes mounted Secrets with a delay of up to about a minute.
 echo "waiting for the database pod to see the new value"

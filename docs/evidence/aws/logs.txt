@@ -1,0 +1,4 @@
+$ aws logs filter-log-events --filter-pattern trace-7316-demo
+
+aws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the FilterLogEvents operation: The specified log group does not exist.
+/dv-dias-abris-7316/campus	30

@@ -1,0 +1,10 @@
+$ bash ops/healthcheck.sh --cluster http://127.0.0.1
+PASS  GET /healthz
+PASS  GET /readyz (database and storage)
+PASS  GET /api/items
+PASS  deployment app is rolled out
+PASS  statefulset mysql is ready
+PASS  statefulset clickhouse is ready
+PASS  a backup succeeded in the last 26 hours
+service is healthy
+
