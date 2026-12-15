@@ -15,11 +15,11 @@ locals {
 
 resource "aws_instance" "server" {
   ami                    = data.aws_ssm_parameter.al2023.value
-  instance_type          = var.instance_type
+  instance_type          = var.server_instance_type
   subnet_id              = aws_subnet.private.id
   private_ip             = local.server_ip
   vpc_security_group_ids = [aws_security_group.nodes.id]
-  iam_instance_profile   = var.instance_profile
+  iam_instance_profile   = aws_iam_instance_profile.node.name
   user_data = templatefile("${path.module}/user_data/server.sh", {
     token       = random_password.k3s_token.result
     k3s_version = var.k3s_version
@@ -48,10 +48,22 @@ resource "aws_instance" "server" {
 
 resource "aws_instance" "agent" {
   ami                    = data.aws_ssm_parameter.al2023.value
-  instance_type          = var.instance_type
+  instance_type          = var.agent_instance_type
   subnet_id              = aws_subnet.private.id
   vpc_security_group_ids = [aws_security_group.nodes.id]
-  iam_instance_profile   = var.instance_profile
+  iam_instance_profile   = aws_iam_instance_profile.node.name
+  # Spot: if AWS takes the capacity back, the node stops and starts again later.
+  dynamic "instance_market_options" {
+    for_each = var.agent_spot ? [1] : []
+    content {
+      market_type = "spot"
+      spot_options {
+        spot_instance_type             = "persistent"
+        instance_interruption_behavior = "stop"
+      }
+    }
+  }
+
   user_data = templatefile("${path.module}/user_data/agent.sh", {
     token       = random_password.k3s_token.result
     k3s_version = var.k3s_version

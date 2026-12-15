@@ -18,7 +18,7 @@ spec:
               args: ["s3://dv-dias-abris-7316-backups-REPLACE_WITH_ACCOUNT/mysql"]
               env:
                 - name: AWS_DEFAULT_REGION
-                  value: us-east-1
+                  value: ap-southeast-2
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true

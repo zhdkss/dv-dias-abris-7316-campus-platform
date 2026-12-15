@@ -7,7 +7,7 @@ set -euo pipefail
 
 REPO="https://github.com/zhdkss/dv-dias-abris-7316-campus-platform.git"
 REF="${REF:-main}"
-REGION="${AWS_REGION:-us-east-1}"
+REGION="${AWS_REGION:-ap-southeast-2}"
 # The AWS CLI on Windows would otherwise fail on non-ASCII output.
 export PYTHONUTF8=1 PYTHONIOENCODING=utf-8 AWS_CLI_OUTPUT_ENCODING=utf-8
 

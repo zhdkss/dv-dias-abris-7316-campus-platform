@@ -1,9 +1,9 @@
 # Delivery. Merge to main deploys the commit SHA; a tag v* creates a GitHub
 # Release and deploys that version after approval in the environment "prod".
 # Cloud jobs run only when the repository variable AWS_DEPLOY is "true".
-# AWS Academy Learner Lab cannot create an OIDC role, so the short-lived session
-# credentials are pasted into the GitHub secrets before a deploy (they expire
-# with the lab session). Rollback: run this workflow with an older image tag.
+# The jobs get short-lived AWS credentials from an OIDC role (repository variable
+# AWS_ROLE_ARN); no access key is stored in GitHub.
+# Rollback: run this workflow with an older image tag.
 name: cd
 
 on:
@@ -24,10 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  AWS_REGION: us-east-1
-  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-  AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+  AWS_REGION: ap-southeast-2
   REPOSITORY: dv-dias-abris-7316-campus-app
 
 jobs:
@@ -46,8 +43,15 @@ jobs:
   build:
     if: vars.AWS_DEPLOY == 'true' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
       - name: Build and push
         run: |
           tag="$GITHUB_SHA"
@@ -71,8 +75,15 @@ jobs:
     runs-on: ubuntu-latest
     # Versions and manual rollbacks wait for approval; merges to main do not.
     environment: ${{ (github.ref_type == 'tag' || github.event_name == 'workflow_dispatch') && 'prod' || 'dev' }}
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
       - name: Deploy through SSM
         env:
           INPUT_TAG: ${{ inputs.image_tag }}

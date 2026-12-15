@@ -22,7 +22,7 @@ case "${1:-}:$#" in
     exit 2
     ;;
 esac
-export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
+export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-ap-southeast-2}"
 here=$(cd "$(dirname "$0")" && pwd)
 
 new="Aa1$(openssl rand -hex 24)"

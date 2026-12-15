@@ -30,7 +30,7 @@ case "${1:-}:$#" in
     exit 2
     ;;
 esac
-export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
+export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-ap-southeast-2}"
 
 get_secret() {
   aws secretsmanager get-secret-value --secret-id "$1" --query SecretString --output text
