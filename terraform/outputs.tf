@@ -20,7 +20,7 @@ output "server_instance_id" {
 }
 
 output "agent_instance_id" {
-  value = aws_instance.agent.id
+  value = try(aws_instance.agent[0].id, null)
 }
 
 output "registry" {

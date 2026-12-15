@@ -30,10 +30,16 @@ variable "agent_instance_type" {
   default     = "c7i-flex.large"
 }
 
-variable "agent_spot" {
-  description = "Run the agent as a spot instance. The on-demand vCPU quota of the account is shared with another project and is full; spot has its own quota."
+variable "enable_agent" {
+  description = "Create the second node. The account's vCPU quota is shared with another project; false keeps a one-node cluster until the quota is raised."
   type        = bool
   default     = true
+}
+
+variable "agent_spot" {
+  description = "Run the agent as a spot instance (has its own quota, but needs the account's advanced features)."
+  type        = bool
+  default     = false
 }
 
 variable "github_repository" {

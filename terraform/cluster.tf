@@ -47,6 +47,8 @@ resource "aws_instance" "server" {
 }
 
 resource "aws_instance" "agent" {
+  count = var.enable_agent ? 1 : 0
+
   ami                    = data.aws_ssm_parameter.al2023.value
   instance_type          = var.agent_instance_type
   subnet_id              = aws_subnet.private.id
@@ -114,10 +116,10 @@ resource "aws_lb_target_group" "nodes" {
 }
 
 resource "aws_lb_target_group_attachment" "nodes" {
-  for_each = {
-    server = aws_instance.server.id
-    agent  = aws_instance.agent.id
-  }
+  for_each = merge(
+    { server = aws_instance.server.id },
+    var.enable_agent ? { agent = aws_instance.agent[0].id } : {}
+  )
 
   target_group_arn = aws_lb_target_group.nodes.arn
   target_id        = each.value
