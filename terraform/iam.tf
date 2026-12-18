@@ -62,10 +62,11 @@ resource "aws_iam_instance_profile" "node" {
 }
 
 # ---------- GitHub Actions, no stored keys ----------
-# The account already has one GitHub OIDC provider (shared by every project), so
-# it is only read here. Creating or deleting it would break the other project.
-data "aws_iam_openid_connect_provider" "github" {
-  url = "https://token.actions.githubusercontent.com"
+# One GitHub OIDC provider per account. It was shared with another project
+# until that project was removed; now this configuration owns it.
+resource "aws_iam_openid_connect_provider" "github" {
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
 }
 
 data "aws_iam_policy_document" "github_assume" {
@@ -73,7 +74,7 @@ data "aws_iam_policy_document" "github_assume" {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
       type        = "Federated"
-      identifiers = [data.aws_iam_openid_connect_provider.github.arn]
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
     }
     condition {
       test     = "StringEquals"
