@@ -116,12 +116,17 @@ data "aws_iam_policy_document" "github" {
   }
   statement {
     sid       = "RunOnTheServer"
-    actions   = ["ssm:SendCommand"]
-    resources = [aws_instance.server.arn, "arn:aws:ssm:${var.region}::document/AWS-RunShellScript"]
+    actions   = ["ssm:StartSession"]
+    resources = [aws_instance.server.arn, "arn:aws:ssm:${var.region}::document/AWS-StartInteractiveCommand"]
   }
   statement {
-    sid       = "ReadResult"
-    actions   = ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations", "ec2:DescribeInstances"]
+    sid       = "OwnSessions"
+    actions   = ["ssm:TerminateSession", "ssm:ResumeSession"]
+    resources = ["arn:aws:ssm:*:*:session/$${aws:userid}-*"]
+  }
+  statement {
+    sid       = "FindTheServer"
+    actions   = ["ec2:DescribeInstances"]
     resources = ["*"]
   }
 }
