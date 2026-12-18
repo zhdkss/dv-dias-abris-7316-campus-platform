@@ -50,8 +50,12 @@ print(json.dumps({"command":["echo %s | base64 -d | sudo bash 2>&1; c=$?; echo; 
 
 out=$(mktemp)
 trap 'rm -f "$out"' EXIT
+# The plugin ends the session when its stdin closes, so stdin stays open.
+exec 3< <(sleep 3600)
+keep=$!
+trap 'rm -f "$out"; kill "$keep" 2>/dev/null || true' EXIT
 aws ssm start-session --region "$REGION" --target "$id" \
-  --document-name AWS-StartInteractiveCommand --parameters "$params" </dev/null |
+  --document-name AWS-StartInteractiveCommand --parameters "$params" <&3 |
   tr -d '\r' | sed 's/\x1b\[[0-9;?]*[A-Za-z=>]//g; s/\x1b[=>]//g' | tee "$out" |
   grep -vE '^(Starting session with SessionId|Exiting session with sessionId|__AWS_RUN_EXIT=)' || true
 
