@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 - 2026-12-18
+
+### Changed
+- The platform moved from AWS Academy Learner Lab to a regular AWS account in ap-southeast-2
+- Terraform state is kept in S3 with a lock file
+- GitHub Actions reaches AWS through an OIDC role; no AWS keys are stored in GitHub
+- Commands on the server run through Session Manager instead of Run Command
+
+### Added
+- Own IAM roles for the nodes and for delivery
+- Optional agent node (`enable_agent`) for a full vCPU quota
+
+### Fixed
+- OIDC trust policy matches GitHub's immutable subject claim
+
 ## 0.3.0 - 2026-12-10
 
 ### Added
