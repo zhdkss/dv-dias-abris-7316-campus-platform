@@ -3,7 +3,7 @@
 # Nothing is exposed to the internet. Stop with Ctrl+C.
 set -euo pipefail
 
-export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
+export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-ap-southeast-2}"
 usage() {
   echo "usage: $0 grafana|prometheus" >&2
 }

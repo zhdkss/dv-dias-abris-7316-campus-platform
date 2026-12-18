@@ -76,7 +76,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          docker run --rm --entrypoint sh -v "$PWD/terraform:/src:ro" hashicorp/terraform:1.9 -c '
+          docker run --rm --entrypoint sh -v "$PWD/terraform:/src:ro" hashicorp/terraform:1.10 -c '
             cp -r /src /tf && cd /tf &&
             terraform init -backend=false -input=false &&
             terraform fmt -check -recursive &&

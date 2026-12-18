@@ -1,7 +1,7 @@
 variable "region" {
-  description = "AWS Academy Learner Lab only allows us-east-1 and us-west-2."
+  description = "The account project is assigned to Sydney; other regions need the paid plan."
   type        = string
-  default     = "us-east-1"
+  default     = "ap-southeast-2"
 }
 
 variable "resource_prefix" {
@@ -16,16 +16,48 @@ variable "vpc_cidr" {
   default     = "10.110.0.0/16"
 }
 
-variable "instance_type" {
-  description = "Both k3s nodes. Each must be able to hold the app pods alone during the node drill."
+# Both types are in the free plan list and fit the Sydney zones. The server also
+# runs the databases and monitoring, so it gets the bigger one.
+variable "server_instance_type" {
+  description = "k3s server node: databases, monitoring and app pods (8 GiB)."
   type        = string
-  default     = "t3.large"
+  default     = "m7i-flex.large"
 }
 
-variable "instance_profile" {
-  description = "Learner Lab does not allow creating IAM roles; this profile already exists."
+variable "agent_instance_type" {
+  description = "k3s agent node: it must hold the app pods alone during the node drill (4 GiB)."
   type        = string
-  default     = "LabInstanceProfile"
+  default     = "c7i-flex.large"
+}
+
+variable "enable_agent" {
+  description = "Create the second node. The account's vCPU quota is shared with another project; false keeps a one-node cluster until the quota is raised."
+  type        = bool
+  default     = true
+}
+
+variable "agent_spot" {
+  description = "Run the agent as a spot instance (has its own quota, but needs the account's advanced features)."
+  type        = bool
+  default     = false
+}
+
+variable "github_repository" {
+  description = "Repository allowed to assume the delivery role through OIDC."
+  type        = string
+  default     = "zhdkss/dv-dias-abris-7316-campus-platform"
+}
+
+variable "budget_email" {
+  description = "Address for the budget alerts. Empty means no budget. Pass it with TF_VAR_budget_email, never commit it."
+  type        = string
+  default     = ""
+}
+
+variable "budget_limit_usd" {
+  description = "Monthly limit of the budget alert."
+  type        = number
+  default     = 40
 }
 
 variable "k3s_version" {

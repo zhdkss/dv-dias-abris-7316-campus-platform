@@ -20,7 +20,7 @@ output "server_instance_id" {
 }
 
 output "agent_instance_id" {
-  value = aws_instance.agent.id
+  value = try(aws_instance.agent[0].id, null)
 }
 
 output "registry" {
@@ -33,4 +33,9 @@ output "buckets" {
 
 output "secret_names" {
   value = [for s in aws_secretsmanager_secret.this : s.name]
+}
+
+output "github_role_arn" {
+  description = "Set as the repository variable AWS_ROLE_ARN"
+  value       = aws_iam_role.github.arn
 }

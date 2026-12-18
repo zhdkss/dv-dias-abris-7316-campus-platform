@@ -61,19 +61,23 @@ flowchart LR
 ```
 
 Only the load balancer is public. There is no SSH; administration goes through
-SSM. The cluster is k3s on two EC2 instances in an AWS Academy Learner Lab (the
-variant's fallback for managed Kubernetes).
+SSM. The cluster is k3s on two EC2 instances in ap-southeast-2 (the variant's
+fallback for managed Kubernetes). GitHub Actions reaches AWS through an OIDC role,
+so no AWS keys are stored in GitHub.
 
 ## Deploy from zero
 
-Start the lab and put its "AWS CLI" credentials into `~/.aws/credentials`.
+Sign in with `aws login --profile final`, then
+`eval "$(aws configure export-credentials --profile final --format env)"`.
 
-1. `cd terraform && terraform init && terraform apply`
-2. Build and push the image to the ECR repository from `terraform output`
-   (or let the `cd` workflow do it).
-3. `ops/aws-run.sh 'bash ops/sync-secrets.sh --init'`
-4. `ops/aws-run.sh 'bash ops/deploy.sh <image tag>'`
-5. Open `terraform output url`.
+1. `cd terraform && ./bootstrap-state.sh` (once: the state bucket)
+2. `terraform init && terraform apply`
+3. Set the repository variables `AWS_ROLE_ARN` (`terraform output github_role_arn`)
+   and `AWS_DEPLOY=true`.
+4. `ops/aws-run.sh 'bash ops/sync-secrets.sh --init'`
+5. Push to `main`: the `cd` workflow builds the image and deploys to dev.
+   By hand: `ops/aws-run.sh 'bash ops/deploy.sh <image tag>'`.
+6. Open `terraform output url`.
 
 | Task | Command |
 |---|---|
@@ -103,24 +107,28 @@ When the app is down, start here (through `ops/aws-run.sh '...'`):
 | App pod stays in `Init` | MySQL or ClickHouse not ready | check the database pods and their logs |
 | `/readyz` is 200 but API calls return 500 | table or grants broken | check app logs; `kubectl -n campus exec mysql-0 -- /config/roles.sh` |
 | `analytics: false` | ClickHouse was down when the app started | restart the app deployment |
-| `ExpiredToken` | the lab session ended | start the lab, paste new credentials |
+| `ExpiredToken` locally | the `aws login` session ended | `aws login --profile final` and export again |
+| `No valid credential sources` in Terraform | the provider cannot read `aws login` | export the credentials into the shell |
+| `VcpuLimitExceeded` on apply | the account's 16 vCPU quota is used | `-var enable_agent=false`, or raise the quota |
 | Git Bash turns `/config/...` into `C:/Program Files/...` | MSYS path conversion | prefix with `MSYS_NO_PATHCONV=1` |
 
 ## Cost estimate
 
-Rough monthly figures for us-east-1 from list prices; confirm in the AWS Pricing
-Calculator.
+Rough monthly figures for ap-southeast-2 from list prices; confirm in the AWS
+Pricing Calculator.
 
 | Item | USD per month |
 |---|---|
-| 2 x t3.large | about 120 |
-| NAT gateway | about 33 |
-| Application load balancer | about 18 |
+| m7i-flex.large (server) | about 88 |
+| c7i-flex.large (agent) | about 78 |
+| NAT gateway | about 43 |
+| Application load balancer | about 20 |
 | Disks, S3, ECR, secrets, logs | about 15 |
-| **Total** | **about 185 (6 per day)** |
+| **Total** | **about 245 (8 per day)** |
 
-The lab stops the instances when a session ends, but the NAT gateway and the
-load balancer keep costing, so destroy the platform when it is not needed.
+The account's credits pay for it, and a spend limit of 80 USD pauses the
+project instead of charging the card. Destroy the platform when it is not
+needed.
 
 ---
 

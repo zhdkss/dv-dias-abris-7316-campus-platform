@@ -15,11 +15,11 @@ locals {
 
 resource "aws_instance" "server" {
   ami                    = data.aws_ssm_parameter.al2023.value
-  instance_type          = var.instance_type
+  instance_type          = var.server_instance_type
   subnet_id              = aws_subnet.private.id
   private_ip             = local.server_ip
   vpc_security_group_ids = [aws_security_group.nodes.id]
-  iam_instance_profile   = var.instance_profile
+  iam_instance_profile   = aws_iam_instance_profile.node.name
   user_data = templatefile("${path.module}/user_data/server.sh", {
     token       = random_password.k3s_token.result
     k3s_version = var.k3s_version
@@ -47,11 +47,25 @@ resource "aws_instance" "server" {
 }
 
 resource "aws_instance" "agent" {
+  count = var.enable_agent ? 1 : 0
+
   ami                    = data.aws_ssm_parameter.al2023.value
-  instance_type          = var.instance_type
+  instance_type          = var.agent_instance_type
   subnet_id              = aws_subnet.private.id
   vpc_security_group_ids = [aws_security_group.nodes.id]
-  iam_instance_profile   = var.instance_profile
+  iam_instance_profile   = aws_iam_instance_profile.node.name
+  # Spot: if AWS takes the capacity back, the node stops and starts again later.
+  dynamic "instance_market_options" {
+    for_each = var.agent_spot ? [1] : []
+    content {
+      market_type = "spot"
+      spot_options {
+        spot_instance_type             = "persistent"
+        instance_interruption_behavior = "stop"
+      }
+    }
+  }
+
   user_data = templatefile("${path.module}/user_data/agent.sh", {
     token       = random_password.k3s_token.result
     k3s_version = var.k3s_version
@@ -102,10 +116,10 @@ resource "aws_lb_target_group" "nodes" {
 }
 
 resource "aws_lb_target_group_attachment" "nodes" {
-  for_each = {
-    server = aws_instance.server.id
-    agent  = aws_instance.agent.id
-  }
+  for_each = merge(
+    { server = aws_instance.server.id },
+    var.enable_agent ? { agent = aws_instance.agent[0].id } : {}
+  )
 
   target_group_arn = aws_lb_target_group.nodes.arn
   target_id        = each.value

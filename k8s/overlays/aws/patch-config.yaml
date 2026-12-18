@@ -5,4 +5,4 @@ metadata:
 data:
   STORAGE_BACKEND: "s3"
   BUCKET: "dv-dias-abris-7316-files-REPLACE_WITH_ACCOUNT"
-  AWS_DEFAULT_REGION: "us-east-1"
+  AWS_DEFAULT_REGION: "ap-southeast-2"

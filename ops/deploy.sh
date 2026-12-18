@@ -26,7 +26,7 @@ tag=$1
 cd "$(dirname "$0")/.."
 export KUBECONFIG="${KUBECONFIG:-/etc/rancher/k3s/k3s.yaml}"
 account=$(aws sts get-caller-identity --query Account --output text)
-registry="$account.dkr.ecr.us-east-1.amazonaws.com/dv-dias-abris-7316-campus-app"
+registry="$account.dkr.ecr.ap-southeast-2.amazonaws.com/dv-dias-abris-7316-campus-app"
 
 # Fill in the placeholders in a copy, so the checkout stays clean.
 tmp=$(mktemp -d)
