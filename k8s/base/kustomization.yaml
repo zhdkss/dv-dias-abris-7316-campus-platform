@@ -28,5 +28,6 @@ configMapGenerator:
     files:
       - clickhouse/setup.sh
       - clickhouse/schema.sql
+      - clickhouse/low-memory.xml
 generatorOptions:
   disableNameSuffixHash: true

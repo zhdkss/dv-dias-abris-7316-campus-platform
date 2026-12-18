@@ -81,6 +81,10 @@ spec:
               mountPath: /docker-entrypoint-initdb.d/10-setup.sh
               subPath: setup.sh
               readOnly: true
+            - name: config
+              mountPath: /etc/clickhouse-server/config.d/low-memory.xml
+              subPath: low-memory.xml
+              readOnly: true
             - name: users
               mountPath: /etc/clickhouse-server/users.d
             - name: logs
