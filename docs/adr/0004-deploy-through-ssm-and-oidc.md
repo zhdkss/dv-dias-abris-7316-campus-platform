@@ -10,9 +10,14 @@ start a deploy without long-lived keys.
 ## Decision
 The workflow assumes the role `dv-dias-abris-7316-github-deploy` through GitHub
 OIDC. The role trusts only this repository's `main` branch, `v*` tags and the
-`dev`/`prod` environments. It may push to the project's ECR repository and run
-`AWS-RunShellScript` on the server instance; the deploy runs `ops/deploy.sh`
-there through SSM Run Command.
+`dev`/`prod` environments. It may push to the project's ECR repository and start an SSM session
+(`AWS-StartInteractiveCommand`) on the server instance; `ops/aws-run.sh` runs
+`ops/deploy.sh` there and reads the exit code from the session output.
+
+SSM Run Command was used first. On 2026-12-17 the account started to fail every
+Run Command with `AccessDenied` before it reached the instance (also for new
+instances and own documents), while Session Manager kept working, so the
+scripts moved to sessions.
 
 ## Alternatives
 - Access keys of an IAM user in GitHub secrets: long-lived, must be rotated.
