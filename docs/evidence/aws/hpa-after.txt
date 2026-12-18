@@ -1,0 +1,21 @@
+$ kubectl -n campus get hpa app; kubectl -n campus get pods -l app.kubernetes.io/name=campus-app -o wide; kubectl -n campus describe hpa app | grep -E "Normal|Type" 
+
+NAME   REFERENCE        TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+app    Deployment/app   cpu: 64%/50%   2         6         6          2d21h
+NAME                   READY   STATUS    RESTARTS   AGE     IP           NODE                                              NOMINATED NODE   READINESS GATES
+app-5d8d664965-68d5g   1/1     Running   0          28m     10.42.1.13   ip-10-110-1-150.ap-southeast-2.compute.internal   <none>           <none>
+app-5d8d664965-7p2b5   1/1     Running   0          28m     10.42.1.14   ip-10-110-1-150.ap-southeast-2.compute.internal   <none>           <none>
+app-5d8d664965-qbkmh   1/1     Running   0          2m28s   10.42.0.35   ip-10-110-1-10.ap-southeast-2.compute.internal    <none>           <none>
+app-5d8d664965-qhfvg   1/1     Running   0          2m13s   10.42.0.36   ip-10-110-1-10.ap-southeast-2.compute.internal    <none>           <none>
+app-5d8d664965-t7h4m   1/1     Running   0          2m13s   10.42.1.19   ip-10-110-1-150.ap-southeast-2.compute.internal   <none>           <none>
+app-5d8d664965-x9wtt   1/1     Running   0          2m13s   10.42.0.37   ip-10-110-1-10.ap-southeast-2.compute.internal    <none>           <none>
+      - Type: Pods     Value: 4    Period: 15 seconds
+      - Type: Percent  Value: 100  Period: 15 seconds
+      - Type: Percent  Value: 100  Period: 15 seconds
+  Type            Status  Reason            Message
+  Type     Reason                        Age                   From                       Message
+  Normal   SuccessfulRescale             2m28s                 horizontal-pod-autoscaler  New size: 3; reason: cpu resource utilization (percentage of request) above target
+  Normal   SuccessfulRescale             2m13s                 horizontal-pod-autoscaler  New size: 6; reason: cpu resource utilization (percentage of request) above target
+
+
+$ load: 6 busybox pods in the cluster, each a wget loop to http://app.campus.svc.cluster.local/api/items (deleted afterwards)

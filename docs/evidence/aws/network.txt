@@ -1,0 +1,8 @@
+$ aws ec2 describe-security-group-rules --filters Name=group-id,Values=sg-075775adabcaaa2b4,sg-0abf6b5dd7504f2f4 --query 'SecurityGroupRules[].[GroupId,IsEgress,IpProtocol,FromPort,CidrIpv4,ReferencedGroupInfo.GroupId,Description]' --output text; aws ec2 describe-instances --filters Name=tag:project,Values=dv-dias-abris-7316 Name=instance-state-name,Values=running --query 'Reservations[].Instances[].[Tags[?Key==`Name`]|[0].Value,PrivateIpAddress,PublicIpAddress]' --output text
+sg-0abf6b5dd7504f2f4	False	tcp	80	None	sg-075775adabcaaa2b4	HTTP from the load balancer
+sg-0abf6b5dd7504f2f4	False	-1	-1	None	sg-0abf6b5dd7504f2f4	Cluster traffic between the nodes
+sg-075775adabcaaa2b4	False	tcp	80	0.0.0.0/0	None	HTTP from the internet
+sg-075775adabcaaa2b4	True	tcp	80	None	sg-0abf6b5dd7504f2f4	To the ingress on the nodes
+sg-0abf6b5dd7504f2f4	True	-1	-1	0.0.0.0/0	None	Images, packages and AWS APIs through the NAT gateway
+dv-dias-abris-7316-server	10.110.1.10	None
+dv-dias-abris-7316-agent	10.110.1.150	None

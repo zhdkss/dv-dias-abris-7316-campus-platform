@@ -1,0 +1,19 @@
+$ kubectl -n campus exec mysql-0 -c mysql -- sh -c 'MYSQL_PWD=$(cat /secrets/admin-password) mysql -uadmin campus -e "SELECT id,title FROM items; DROP TABLE items; SHOW TABLES"' 2>/dev/null; curl -s -o /dev/null -w 'API after drop: %{http_code}\n' http://127.0.0.1/api/items; bash ops/restore.sh --yes s3://dv-dias-abris-7316-backups-813049909530/mysql/campus-20261218T124216Z.sql.gz; kubectl -n campus exec mysql-0 -c mysql -- sh -c 'MYSQL_PWD=$(cat /secrets/admin-password) mysql -uadmin campus -e "SELECT id,title FROM items"' 2>/dev/null; curl -s -o /dev/null -w 'API after restore: %{http_code}\n' http://127.0.0.1/api/items
+
+id	title
+1	Catan
+2	Carcassonne
+3	Ticket to Ride
+4	Azul
+5	Codenames
+API after drop: 500
+download: s3://dv-dias-abris-7316-backups-813049909530/mysql/campus-20261218T124216Z.sql.gz to ../../tmp/tmp.CVeUFq9e2b/dump.sql.gz
+restored s3://dv-dias-abris-7316-backups-813049909530/mysql/campus-20261218T124216Z.sql.gz in 0 s
+rows in items: 5
+id	title
+1	Catan
+2	Carcassonne
+3	Ticket to Ride
+4	Azul
+5	Codenames
+API after restore: 200

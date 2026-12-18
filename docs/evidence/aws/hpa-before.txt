@@ -1,0 +1,7 @@
+$ kubectl -n campus get hpa app; kubectl -n campus get pods -l app.kubernetes.io/name=campus-app -o wide
+
+NAME   REFERENCE        TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+app    Deployment/app   cpu: 3%/50%   2         6         2          2d21h
+NAME                   READY   STATUS    RESTARTS   AGE   IP           NODE                                              NOMINATED NODE   READINESS GATES
+app-5d8d664965-68d5g   1/1     Running   0          25m   10.42.1.13   ip-10-110-1-150.ap-southeast-2.compute.internal   <none>           <none>
+app-5d8d664965-7p2b5   1/1     Running   0          25m   10.42.1.14   ip-10-110-1-150.ap-southeast-2.compute.internal   <none>           <none>

@@ -5,11 +5,12 @@
 | Student | DIAS ABRIS, S23067703, CSS4003-ENG-2 |
 | Repository | https://github.com/zhdkss/dv-dias-abris-7316-campus-platform |
 | Final commit / tag | tag `final` |
-| Track | AWS (Academy Learner Lab) |
+| Track | AWS, regular account, ap-southeast-2 (first built in AWS Academy Learner Lab) |
 | Demo video | https://drive.google.com/drive/folders/14ln9zpp-KZCqTqt37zlUZ2b4rk1C92bh?usp=sharing |
-| Live URL | http://dv-dias-abris-7316-alb-1297560637.us-east-1.elb.amazonaws.com (destroyed after testing, see section 15) |
+| Live URL | http://dv-dias-abris-7316-alb-1799701558.ap-southeast-2.elb.amazonaws.com (kept until the end of 2026-12-19, see section 15) |
 
-All evidence below is from the AWS deployment unless it says otherwise.
+All evidence below is from the deployment in the regular AWS account (ap-southeast-2) unless it says otherwise.
+The same drills in the first, Learner Lab deployment are kept in [evidence/learner-lab](evidence/learner-lab).
 
 ## 0. My variant
 
@@ -34,8 +35,8 @@ All evidence below is from the AWS deployment unless it says otherwise.
 Diagram: [README](../README.md#architecture). Users reach the app through a
 public load balancer. Two k3s nodes in a private subnet run the app, MySQL,
 ClickHouse and monitoring. Images are in ECR, secrets in Secrets Manager,
-backups and attachments in S3, logs in CloudWatch. GitHub Actions deploys through
-SSM.
+backups and attachments in S3, logs in CloudWatch. GitHub Actions assumes an IAM
+role through OIDC and deploys through an SSM session; there is no SSH.
 
 ## 2. Linux operations
 - Scripts: [backup.sh](../ops/backup.sh), [restore.sh](../ops/restore.sh), [healthcheck.sh](../ops/healthcheck.sh)
@@ -50,7 +51,7 @@ SSM.
 - gitleaks on full history: job `secret-scan` in https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/actions
 
 ## 4. Cloud and network
-- VPC 10.110.0.0/16 and subnets: [terraform-output.txt](evidence/terraform-output.txt)
+- VPC 10.110.0.0/16 and subnets: [terraform-output.txt](evidence/aws/terraform-output.txt)
 - Firewall rules:
 
 | Rule | Source | Port | Why |
@@ -62,28 +63,29 @@ SSM.
 | nodes out | 0.0.0.0/0 | all | images and AWS APIs through NAT |
 
   Output: [network.txt](evidence/aws/network.txt)
-- Database not public (attempt from the laptop): [db-not-public.txt](evidence/aws/db-not-public.txt)
-- No keys on VMs or pods; nodes use `LabRole`: [identity.txt](evidence/aws/identity.txt)
+- Database and SSH not public (3306, 8123, 9000, 6443 and 22 time out from the laptop): [db-not-public.txt](evidence/aws/db-not-public.txt); the nodes have no public addresses: [network.txt](evidence/aws/network.txt)
+- No keys on VMs or pods; nodes use the role `dv-dias-abris-7316-node` from Terraform: [identity.txt](evidence/aws/identity.txt)
 
 ## 5. Docker and registry
-- [Dockerfile](../Dockerfile); user uid 10001: [identity.txt](evidence/aws/identity.txt); compressed size about 110 MB: [registry.txt](evidence/aws/registry.txt)
-- Semver tag `0.3.0` next to the commit tags: [registry-tags.txt](evidence/aws/registry-tags.txt)
+- [Dockerfile](../Dockerfile); user uid 10001: [identity.txt](evidence/aws/identity.txt); compressed size about 116 MB, immutable tags, scan on push: [registry.txt](evidence/aws/registry.txt)
+- Semver tags `0.4.0` and `0.4.1` next to the commit tags: [registry.txt](evidence/aws/registry.txt)
 
 ## 6. Orchestration
 - Nodes and resources: [cluster.txt](evidence/aws/cluster.txt); manifests: [k8s](../k8s)
 - Probes and limits: [deployment.yaml](../k8s/base/deployment.yaml)
 - HPA 2 to 6 at 50% CPU: [before](evidence/aws/hpa-before.txt), [after](evidence/aws/hpa-after.txt)
-- Node drain, 1661 requests all 200: [node-drain.txt](evidence/aws/node-drain.txt)
-- Rolling update, 1788 requests all 200: [rolling-update.txt](evidence/aws/rolling-update.txt)
-- Rollback, 891 requests all 200: [rollback.txt](evidence/aws/rollback.txt)
+- Node drain, 18426 requests through the public load balancer, all 200: [node-drain.txt](evidence/aws/node-drain.txt)
+- Rolling update, 16897 requests all 200: [rolling-update.txt](evidence/aws/rolling-update.txt)
+- Rollback, 12139 requests all 200: [rollback.txt](evidence/aws/rollback.txt)
+- The load came from the server host to the public URL. Load from my laptop to Sydney lost a few requests to network timeouts (about 0.5 s per round trip), which says nothing about the platform
 
 ## 7. Database
 - MySQL 8.4 self-hosted in the cluster; roles and policy: [roles.sh](../k8s/base/mysql/roles.sh)
 - Grants and rejected weak passwords: [mysql-check.txt](evidence/aws/mysql-check.txt)
 - Password API: job `password-policy` in CI
-- Backups in S3: [backup.txt](evidence/aws/backup.txt); 14-day lifecycle: [lifecycle.txt](evidence/aws/lifecycle.txt)
-- Restore test from S3: [restore.txt](evidence/aws/restore.txt)
-- ClickHouse: [clickhouse-check.txt](evidence/aws/clickhouse-check.txt)
+- Backups in S3, one every night at 01:14 UTC since 2026-12-16: [backup.txt](evidence/aws/backup.txt); 14-day lifecycle: [lifecycle.txt](evidence/aws/lifecycle.txt)
+- Restore test from S3: table dropped, API 500, restored in 1 s, 5 games back, API 200: [restore.txt](evidence/aws/restore.txt)
+- ClickHouse: [clickhouse-check.txt](evidence/aws/clickhouse-check.txt). After three days every query failed with `MEMORY_LIMIT_EXCEEDED`: ClickHouse's own system log tables had grown inside the 1 GiB container. They are turned off ([low-memory.xml](../k8s/base/clickhouse/low-memory.xml), release 0.4.1)
 
 ## 8. Secrets
 - AWS Secrets Manager, copied to Kubernetes Secrets, mounted as files: [docs/secrets.md](secrets.md)
@@ -116,38 +118,42 @@ SSM.
 
 ## 12. CI/CD
 - [ci.yml](../.github/workflows/ci.yml), [cd.yml](../.github/workflows/cd.yml)
-- main deploy run: https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/actions/runs/48651074790
-- tag `v0.3.0` run, deploy to `prod` after manual approval: https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/actions/runs/48651420316
-- The first main deploy failed on a broken line break in the build command and was fixed in PR 28
+- main deploy run: https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/actions/runs/50295496024
+- tag `v0.4.1` run, deploy to `prod` after manual approval: https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/actions/runs/50298247535
+- In the Learner Lab: main deploy https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/actions/runs/48651074790 and `v0.3.0` to prod https://github.com/zhdkss/dv-dias-abris-7316-campus-platform/actions/runs/48651420316
+- Failed runs that were fixed: a broken line break in the build command (PR 28); the shared OIDC provider removed with another project (PR 34); GitHub's immutable OIDC subject (PR 35)
 - Rollback: `kubectl -n campus rollout undo deployment/app` ([rollback.txt](evidence/aws/rollback.txt)) or the `cd` workflow with an older tag
-- Cloud auth from CI: short-lived Learner Lab credentials, a known limitation ([ADR 0004](adr/0004-deploy-through-ssm.md))
+- Cloud auth from CI: GitHub OIDC and the role `dv-dias-abris-7316-github-deploy`; no AWS keys in GitHub ([ADR 0004](adr/0004-deploy-through-ssm-and-oidc.md))
 
 ## 13. Infrastructure as code
-- [terraform](../terraform); state is local and ignored by git
-- Clean plan after apply: [terraform-plan-clean.txt](evidence/terraform-plan-clean.txt)
-- Destroy and apply from zero, then deploy and health check: [rebuild-from-zero.txt](evidence/aws/rebuild-from-zero.txt)
+- [terraform](../terraform); state in the S3 bucket from [bootstrap-state.sh](../terraform/bootstrap-state.sh) with a lock file, never in git
+- Clean plan after apply, 60 resources: [terraform-plan-clean.txt](evidence/aws/terraform-plan-clean.txt)
+- Destroy and apply from zero, then deploy and health check (in the Learner Lab): [rebuild-from-zero.txt](evidence/learner-lab/rebuild-from-zero.txt)
 
 ## 14. Decisions
 
 | # | Decision | Alternatives | Why |
 |---|---|---|---|
-| [0001](adr/0001-aws-learner-lab-k3s.md) | k3s on EC2 in Learner Lab | GKE, EKS, rented server | budget, allowed track |
+| [0001](adr/0001-aws-k3s.md) | k3s on two EC2 nodes | EKS, GKE, rented server | EKS control plane costs half the credits |
 | [0002](adr/0002-self-hosted-databases.md) | databases in the cluster | managed, separate VM | required self-hosted, fewer VMs |
 | [0003](adr/0003-secret-sync.md) | sync script | External Secrets, CSI driver | fewer parts |
-| [0004](adr/0004-deploy-through-ssm.md) | deploy through SSM | self-hosted runner, SSH | no open ports |
+| [0004](adr/0004-deploy-through-ssm-and-oidc.md) | OIDC role, deploy through an SSM session | access keys, self-hosted runner, SSH | no stored keys, no open ports |
 
 ## 15. Cost and teardown
-Monthly estimate for us-east-1 from list prices (not a saved Pricing Calculator estimate):
+Monthly estimate for ap-southeast-2 from list prices (not a saved Pricing Calculator estimate):
 
 | Item | USD per month |
 |---|---|
-| 2 x t3.large | about 120 |
-| NAT gateway | about 33 |
-| Application load balancer | about 18 |
+| m7i-flex.large (server) | about 88 |
+| c7i-flex.large (agent) | about 78 |
+| NAT gateway | about 43 |
+| Application load balancer | about 20 |
 | Disks, S3, ECR, secrets, logs | about 15 |
-| Total | about 185 (6 per day) |
+| Total | about 244 (8 per day) |
 
-- Teardown: [terraform-destroy.txt](evidence/terraform-destroy.txt), 41 resources destroyed; no instances, load balancers, NAT gateways, addresses, buckets or repositories were left
+- The account's 140 USD of credits pay for it; a spend limit of 80 USD pauses the project instead of charging the card
+- The account was shared with another course project. Its 16 on-demand vCPU were full, so the agent node is optional in Terraform (`enable_agent`) and was added after that project was removed
+- Teardown after the defence: `terraform destroy`. The Learner Lab platform was destroyed the same way: [terraform-destroy.txt](evidence/learner-lab/terraform-destroy.txt), 41 resources, nothing left
 
 ## 16. Reflection
 I built a platform on AWS. It runs on two servers and hosts the application and
@@ -160,7 +166,10 @@ pinned. I pinned it and the application worked.
 
 I first planned to use GCP, but it required a prepayment, so I moved to AWS
 Learner Lab. In this environment I could not create the storage buckets in the
-usual way, so I created them with CloudFormation.
+usual way, so I created them with CloudFormation. Later I moved the whole
+platform to a regular AWS account. There Terraform could create everything,
+including IAM roles, so GitHub now logs in to AWS through OIDC without stored
+keys, and the Terraform state is in S3.
 
 After the first deployment the site returned 404, because the routing rule for
 its address was created in the wrong namespace. I moved it and the site opened.
@@ -171,10 +180,19 @@ failure does not hide the rest of the system.
 One more mistake was found by the first real delivery run: a typo in `cd.yml`.
 I fixed it and the delivery went through.
 
-If I started again, I would set up automatic checks of every change earlier,
-connect the cloud at the start of the project and keep the infrastructure state
-in remote storage. Then problems would be easier to find and fix.
+The regular account was shared with my other course project, and that caused
+new problems. Its vCPU quota was full, so the second node had to wait. When I
+removed the other project, it also removed the GitHub login provider that both
+projects used, so my deliveries failed until Terraform created its own. AWS also
+started to refuse Run Command, so the scripts now run through Session Manager.
+GitHub had changed the format of its login tokens, so I fixed the role's trust
+rule. Finally, ClickHouse ran out of memory after three days because of its own
+internal logs, and I turned them off.
 
-The project has limits. The Learner Lab credentials are temporary. If the cluster
-that runs the databases fails, both databases can stop at once. So this is a
+If I started again, I would set up automatic checks of every change earlier,
+connect the cloud at the start of the project, keep the infrastructure state
+in remote storage and not share a cloud account between projects. Then problems would be easier to find and fix.
+
+The project has limits. If the server node that runs the databases fails,
+both databases can stop at once. So this is a
 learning project, not a system built to run without interruptions.
