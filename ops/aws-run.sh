@@ -36,7 +36,7 @@ script="set -e
 export HOME=/root KUBECONFIG=/etc/rancher/k3s/k3s.yaml PATH=\$PATH:/usr/local/bin TERM=dumb PAGER=cat GIT_PAGER=cat
 [ -d /opt/campus ] || git clone -q $REPO /opt/campus
 cd /opt/campus
-git fetch -q --tags origin
+git fetch -q --tags --force origin
 git checkout -qf $REF
 if git symbolic-ref -q HEAD >/dev/null; then git reset -q --hard origin/$REF; fi
 $1"
