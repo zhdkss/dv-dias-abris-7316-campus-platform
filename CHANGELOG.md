@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 - 2026-12-18
+
+### Fixed
+- ClickHouse system log tables grew for days and pushed queries over the 1 GiB memory limit; they are turned off
+
 ## 0.4.0 - 2026-12-18
 
 ### Changed
