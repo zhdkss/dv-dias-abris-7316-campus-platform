@@ -1,0 +1,9 @@
+$ aws ecr describe-images --repository-name dv-dias-abris-7316-campus-app --query 'sort_by(imageDetails[?imageTags!=null],&imagePushedAt)[].[join(`,`,imageTags),imageSizeInBytes,imagePushedAt]' --output text; aws ecr describe-repositories --repository-names dv-dias-abris-7316-campus-app --query 'repositories[0].[imageTagMutability,imageScanningConfiguration.scanOnPush]' --output text
+3db7dcca19b336faf488cffd878a726ae2a42e05	109981529	2026-12-15T20:59:49.856000+05:00
+f34e13bf757dc4e56e4f7a80666fca42ba6a31f1	116381314	2026-12-18T17:25:58.096000+05:00
+a6b181067d3a53d430f10568d99f50570649dc44	116381021	2026-12-18T17:30:41.840000+05:00
+5e8c7ca479751cb3e858afee5ee0febab0a753ca	116381135	2026-12-18T17:34:52.311000+05:00
+0.4.0	116381252	2026-12-18T17:36:35.017000+05:00
+1af5051e44e4911b72b7e0df7d694506c423b058	116381746	2026-12-18T17:45:51.853000+05:00
+0.4.1	116380932	2026-12-18T17:47:41.148000+05:00
+IMMUTABLE	True

@@ -1,0 +1,17 @@
+$ kubectl -n campus rollout undo deployment/app; kubectl -n campus rollout status deployment/app --timeout=300s | tail -1; kubectl -n campus get deploy app -o wide; curl -s http://127.0.0.1/info; echo; kubectl -n campus rollout history deployment/app | tail -4
+
+deployment.apps/app rolled back
+deployment "app" successfully rolled out
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                                                                                                     SELECTOR
+app    6/6     6            6           2d21h   app          813049909530.dkr.ecr.ap-southeast-2.amazonaws.com/dv-dias-abris-7316-campus-app:1af5051e44e4911b72b7e0df7d694506c423b058   app.kubernetes.io/name=campus-app
+{"app":"Board games library","owner":"DIAS ABRIS (S23067703)","version":"1af5051e44e4911b72b7e0df7d694506c423b058","git_sha":"1af5051e44e4911b72b7e0df7d694506c423b058","hostname":"app-5d8d664965-f7krv","db_engine":"mysql","storage_backend":"s3","analytics":true}
+6         <none>
+8         <none>
+9         <none>
+
+
+$ load during the rollback
+url: http://dv-dias-abris-7316-alb-1799701558.ap-southeast-2.elb.amazonaws.com/api/items (public load balancer, requests sent from the server host)
+requests: 12139
+status codes:
+  12139 200

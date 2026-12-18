@@ -1,0 +1,14 @@
+$ bash ops/deploy.sh a6b181067d3a53d430f10568d99f50570649dc44 | tail -4; kubectl -n campus get deploy app -o wide; curl -s http://127.0.0.1/info
+
+Waiting for deployment "app" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "app" rollout to finish: 1 old replicas are pending termination...
+deployment "app" successfully rolled out
+deployed a6b181067d3a53d430f10568d99f50570649dc44
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                                                                                                     SELECTOR
+app    2/2     2            2           2d21h   app          813049909530.dkr.ecr.ap-southeast-2.amazonaws.com/dv-dias-abris-7316-campus-app:a6b181067d3a53d430f10568d99f50570649dc44   app.kubernetes.io/name=campus-app
+{"app":"Board games library","owner":"DIAS ABRIS (S23067703)","version":"a6b181067d3a53d430f10568d99f50570649dc44","git_sha":"a6b181067d3a53d430f10568d99f50570649dc44","hostname":"app-77c65cb86c-xr24b","db_engine":"mysql","storage_backend":"s3","analytics":true}
+$ load during the update
+url: http://dv-dias-abris-7316-alb-1799701558.ap-southeast-2.elb.amazonaws.com/api/items (public load balancer, requests sent from the server host)
+requests: 16897
+status codes:
+  16897 200

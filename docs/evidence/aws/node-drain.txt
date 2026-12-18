@@ -1,0 +1,50 @@
+$ agent=$(kubectl get nodes -o name | grep -v $(hostname) | head -1); kubectl -n campus get pods -o wide; kubectl drain $agent --ignore-daemonsets --delete-emptydir-data --timeout=180s; sleep 20; kubectl get nodes; kubectl -n campus get pods -o wide; kubectl -n campus rollout status deployment/app --timeout=120s; kubectl uncordon $agent
+
+NAME                                       READY   STATUS      RESTARTS   AGE     IP           NODE                                              NOMINATED NODE   READINESS GATES
+app-5d8d664965-68d5g                       1/1     Running     0          30m     10.42.1.13   ip-10-110-1-150.ap-southeast-2.compute.internal   <none>           <none>
+app-5d8d664965-7p2b5                       1/1     Running     0          30m     10.42.1.14   ip-10-110-1-150.ap-southeast-2.compute.internal   <none>           <none>
+app-5d8d664965-qbkmh                       1/1     Running     0          4m22s   10.42.0.35   ip-10-110-1-10.ap-southeast-2.compute.internal    <none>           <none>
+app-5d8d664965-qhfvg                       1/1     Running     0          4m7s    10.42.0.36   ip-10-110-1-10.ap-southeast-2.compute.internal    <none>           <none>
+app-5d8d664965-t7h4m                       1/1     Running     0          4m7s    10.42.1.19   ip-10-110-1-150.ap-southeast-2.compute.internal   <none>           <none>
+app-5d8d664965-x9wtt                       1/1     Running     0          4m7s    10.42.0.37   ip-10-110-1-10.ap-southeast-2.compute.internal    <none>           <none>
+clickhouse-0                               1/1     Running     0          36m     10.42.0.31   ip-10-110-1-10.ap-southeast-2.compute.internal    <none>           <none>
+mysql-0                                    1/1     Running     0          2d21h   10.42.0.23   ip-10-110-1-10.ap-southeast-2.compute.internal    <none>           <none>
+mysql-backup-29959274-wtdnh                0/1     Completed   0          12h     10.42.0.29   ip-10-110-1-10.ap-southeast-2.compute.internal    <none>           <none>
+mysql-backup-manual-20261218123715-6k97z   0/1     Completed   0          39m     10.42.1.10   ip-10-110-1-150.ap-southeast-2.compute.internal   <none>           <none>
+mysql-backup-manual-20261218124215-ggvlz   0/1     Completed   0          34m     10.42.1.11   ip-10-110-1-150.ap-southeast-2.compute.internal   <none>           <none>
+mysqld-exporter-d8bcd565d-qvvxj            1/1     Running     0          2d21h   10.42.0.9    ip-10-110-1-10.ap-southeast-2.compute.internal    <none>           <none>
+node/ip-10-110-1-150.ap-southeast-2.compute.internal cordoned
+Warning: ignoring DaemonSet-managed Pods: kube-system/svclb-traefik-6c51ae81-9lm8v, logging/fluent-bit-222gk, monitoring/node-exporter-9s4dn
+evicting pod campus/mysql-backup-manual-20261218124215-ggvlz
+evicting pod campus/app-5d8d664965-7p2b5
+evicting pod campus/app-5d8d664965-68d5g
+evicting pod campus/app-5d8d664965-t7h4m
+evicting pod campus/mysql-backup-manual-20261218123715-6k97z
+pod/mysql-backup-manual-20261218123715-6k97z evicted
+pod/mysql-backup-manual-20261218124215-ggvlz evicted
+pod/app-5d8d664965-7p2b5 evicted
+pod/app-5d8d664965-t7h4m evicted
+pod/app-5d8d664965-68d5g evicted
+node/ip-10-110-1-150.ap-southeast-2.compute.internal drained
+NAME                                              STATUS                     ROLES                  AGE     VERSION
+ip-10-110-1-10.ap-southeast-2.compute.internal    Ready                      control-plane,master   2d23h   v1.31.4+k3s1
+ip-10-110-1-150.ap-southeast-2.compute.internal   Ready,SchedulingDisabled   <none>                 68m     v1.31.4+k3s1
+NAME                              READY   STATUS      RESTARTS   AGE     IP           NODE                                             NOMINATED NODE   READINESS GATES
+app-5d8d664965-bhd8v              1/1     Running     0          29s     10.42.0.39   ip-10-110-1-10.ap-southeast-2.compute.internal   <none>           <none>
+app-5d8d664965-n2fvg              1/1     Running     0          29s     10.42.0.38   ip-10-110-1-10.ap-southeast-2.compute.internal   <none>           <none>
+app-5d8d664965-qbkmh              1/1     Running     0          4m52s   10.42.0.35   ip-10-110-1-10.ap-southeast-2.compute.internal   <none>           <none>
+app-5d8d664965-qhfvg              1/1     Running     0          4m37s   10.42.0.36   ip-10-110-1-10.ap-southeast-2.compute.internal   <none>           <none>
+app-5d8d664965-ssnq8              1/1     Running     0          28s     10.42.0.40   ip-10-110-1-10.ap-southeast-2.compute.internal   <none>           <none>
+app-5d8d664965-x9wtt              1/1     Running     0          4m37s   10.42.0.37   ip-10-110-1-10.ap-southeast-2.compute.internal   <none>           <none>
+clickhouse-0                      1/1     Running     0          37m     10.42.0.31   ip-10-110-1-10.ap-southeast-2.compute.internal   <none>           <none>
+mysql-0                           1/1     Running     0          2d21h   10.42.0.23   ip-10-110-1-10.ap-southeast-2.compute.internal   <none>           <none>
+mysql-backup-29959274-wtdnh       0/1     Completed   0          12h     10.42.0.29   ip-10-110-1-10.ap-southeast-2.compute.internal   <none>           <none>
+mysqld-exporter-d8bcd565d-qvvxj   1/1     Running     0          2d21h   10.42.0.9    ip-10-110-1-10.ap-southeast-2.compute.internal   <none>           <none>
+deployment "app" successfully rolled out
+node/ip-10-110-1-150.ap-southeast-2.compute.internal uncordoned
+
+$ load during the drain
+url: http://dv-dias-abris-7316-alb-1799701558.ap-southeast-2.elb.amazonaws.com/api/items (public load balancer, requests sent from the server host, which is not drained)
+requests: 18426
+status codes:
+  18426 200

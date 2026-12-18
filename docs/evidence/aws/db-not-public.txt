@@ -1,0 +1,6 @@
+$ for p in 3306 8123 9000 6443 22; do curl -s -m 8 telnet://dv-dias-abris-7316-alb-1799701558.ap-southeast-2.elb.amazonaws.com:$p </dev/null; echo "port $p from the laptop: exit code $? (28 = timed out)"; done
+port 3306 from the laptop: exit code 28 (28 = timed out)
+port 8123 from the laptop: exit code 28 (28 = timed out)
+port 9000 from the laptop: exit code 28 (28 = timed out)
+port 6443 from the laptop: exit code 28 (28 = timed out)
+port 22 from the laptop: exit code 28 (28 = timed out)
