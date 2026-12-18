@@ -48,6 +48,12 @@ variable "github_repository" {
   default     = "zhdkss/dv-dias-abris-7316-campus-platform"
 }
 
+variable "github_subject_prefix" {
+  description = "Start of the OIDC sub claim. The repository uses GitHub's immutable subject (owner and repository ids), see: gh api repos/<repo>/actions/oidc/customization/sub"
+  type        = string
+  default     = "repo:zhdkss@148850279/dv-dias-abris-7316-campus-platform@1483912157"
+}
+
 variable "budget_email" {
   description = "Address for the budget alerts. Empty means no budget. Pass it with TF_VAR_budget_email, never commit it."
   type        = string

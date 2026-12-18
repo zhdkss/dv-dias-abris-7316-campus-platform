@@ -85,10 +85,10 @@ data "aws_iam_policy_document" "github_assume" {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
       values = [
-        "repo:${var.github_repository}:ref:refs/heads/main",
-        "repo:${var.github_repository}:ref:refs/tags/v*",
-        "repo:${var.github_repository}:environment:dev",
-        "repo:${var.github_repository}:environment:prod",
+        "${var.github_subject_prefix}:ref:refs/heads/main",
+        "${var.github_subject_prefix}:ref:refs/tags/v*",
+        "${var.github_subject_prefix}:environment:dev",
+        "${var.github_subject_prefix}:environment:prod",
       ]
     }
   }
